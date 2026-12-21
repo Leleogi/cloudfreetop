@@ -26,7 +26,8 @@
   schick mir die Datei oder lade sie als <code>data/manual_labels_uetliberg.csv</code> ins Repo.</p>
   <details class="muted" open><summary>Definitionen (Bild ca. 1 h nach Sonnenaufgang)</summary>
   <b>über Nebel</b>: Gipfel in der Sonne / klarer Luft, darunter geschlossene Nebel- oder Hochnebeldecke. ·
-  <b>im Nebel</b>: Gipfel im Nebel, oder eine Wolkendecke darüber verdeckt die Sonne. ·
+  <b>im Nebel</b>: Gipfel steckt im Nebel / in den Wolken, keine Sicht. ·
+  <b>bewölkt (hoch)</b>: Gipfel frei mit Fernsicht, aber eine Wolkendecke deutlich darüber verdeckt die Sonne (mit oder ohne Nebel unten). ·
   <b>klar</b>: keine Nebeldecke unten, Mittelland und Stadt sichtbar (vereinzelte Nebelfetzen zählen als klar). ·
   <b>unklar</b>: nicht entscheidbar (Bild fehlt/schwarz, Linse verschneit, Nebelobergrenze genau am Gipfel, gemischt) – wird nicht fürs Training verwendet.
   </details>
@@ -38,7 +39,7 @@
 const KEY = "cloudfreetop-labels-uetliberg";
 const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
 const NAMES = { above_fog: "über dem Nebel", in_cloud: "im Nebel / bewölkt", clear_everywhere: "überall klar", mixed: "gemischt" };
-const OPTS = { above_fog: "über Nebel", in_cloud: "im Nebel", clear_everywhere: "klar", unclear: "unklar" };
+const OPTS = { above_fog: "über Nebel", in_cloud: "im Nebel", overcast_high: "bewölkt (hoch)", clear_everywhere: "klar", unclear: "unklar" };
 let rows = [], tab = "above_fog";
 const $ = id => document.getElementById(id);
 const thumb = u => u.replace("_quarter.jpg", "_thumbnail.jpg");
