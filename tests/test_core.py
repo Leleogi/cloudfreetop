@@ -96,3 +96,15 @@ def test_webcam_classifier_separates_bright_and_grey():
     m = webcam.fit(np.array(X), np.array(y))
     p = webcam.predict(m, webcam.features(jpg((100, 160, 230), (240, 240, 240))))[0]
     assert webcam.CLASSES[int(p.argmax())] == "above_fog"
+
+
+def test_icon_summarise_fog_sea():
+    import numpy as np
+    from cloudfreetop import icon
+    z = np.repeat(np.linspace(420, 2000, 40)[:, None], 4, axis=1)   # 3 lowland cells + summit cell
+    clc = np.zeros_like(z)
+    clc[z < 700] = 100                                                # stratus up to ~700 m
+    r = icon.summarise(clc, z, [0, 1, 2], 3, 871)
+    assert r["fog_fraction"] == 1 and 600 < r["fog_top_m"] < 720 and r["above_fog"]
+    clc[z < 1000] = 100                                               # top above the summit
+    assert not icon.summarise(clc, z, [0, 1, 2], 3, 871)["above_fog"]

@@ -38,6 +38,16 @@
   </div>
 
   <div class="card">
+    <div class="muted">Zum Vergleich: MeteoSchweiz ICON-CH1-EPS, 11 Varianten (Ensemble), Wolkenprofil über Zürich – wird gesammelt, noch nicht kalibriert</div>
+    <div class="row" style="margin-top:8px">
+      <div><div class="muted">über dem Nebel</div><div id="ens">–</div></div>
+      <div><div class="muted">Nebel im Tal</div><div id="ensvalley">–</div></div>
+      <div><div class="muted">Gipfel in Wolken</div><div id="enssummit">–</div></div>
+      <div><div class="muted">Nebelobergrenze (Spanne)</div><div id="enstop">–</div></div>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="muted">Zum Vergleich: Wettermodell MeteoSchweiz ICON (Regeln, noch nicht kalibriert)</div>
     <div class="row" style="margin-top:8px">
       <div><div class="muted">über dem Nebel</div><div id="nwp">–</div></div>
@@ -74,6 +84,10 @@ fetch("data/uetliberg.json").then(r => r.json()).then(d => {
   const cv = d.station_model && d.station_model.cv.above_fog;
   set("skill", cv ? `AUC ${cv.auc} · ${d.station_model.n} Morgen` : "–");
   set("nwp", pct(d.nwp_p_above_fog));
+  if (d.icon) {
+    set("ens", pct(d.icon.p_above_fog)); set("ensvalley", pct(d.icon.p_valley_fog)); set("enssummit", pct(d.icon.p_summit_cloud));
+    set("enstop", d.icon.fog_top_median_m == null ? "kein Nebel" : `${d.icon.fog_top_median_m} m (${d.icon.fog_top_min_m}–${d.icon.fog_top_max_m})`);
+  }
   set("pvalley", pct(d.nwp_p_valley_fog));
   set("psummit", pct(d.nwp_p_summit_clear));
   set("top", d.fog_top_m == null ? "–" : `${d.fog_top_m} m (Gipfel ${d.summit_m} m)`);

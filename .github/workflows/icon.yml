@@ -1,0 +1,34 @@
+name: icon
+
+# Every evening: download the 18 UTC ICON-CH1-EPS run (cloud cover, 11 members, ~1.6 GB, deleted after use)
+# from MeteoSwiss open data and keep a one-row fog-top summary in data/icon_uetliberg.csv.
+# MeteoSwiss only keeps these files for 24 h, so this builds our own archive for training.
+on:
+  schedule:
+    - cron: "15 21 * * *"   # 22:15 Zurich (winter)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-icon.txt
+      - run: python -m cloudfreetop.cli icon-collect
+      - name: Commit summary
+        run: |
+          git config user.name "cloudfreetop-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site/data
+          git diff --cached --quiet || git commit -m "icon: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase && git push

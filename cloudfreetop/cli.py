@@ -6,10 +6,12 @@
   python -m cloudfreetop.cli train               # fit station models on trusted labels -> models/<peak>.json
   python -m cloudfreetop.cli webcam-train        # fit the webcam image classifier on manual labels
   python -m cloudfreetop.cli webcam-check        # classify recent mornings' webcam images
+  python -m cloudfreetop.cli icon-collect        # ICON-CH1-EPS fog-top summary for tomorrow (needs eccodes)
 """
 import argparse
 import csv
 import json
+import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -236,6 +238,61 @@ def cmd_webcam_check(args):
         write_labels(pid, rows)
 
 
+def cmd_icon_collect(args):
+    """Download tonight's ICON-CH1-EPS run (cloud cover, all 11 members) and store a one-row summary."""
+    import tempfile
+    import numpy as np
+    from . import icon
+    now = datetime.now(timezone.utc)
+    target = (now.astimezone(TZ) + timedelta(days=1)).date() if now.astimezone(TZ).hour >= 12 else now.astimezone(TZ).date()
+    for pid, peak in load_peaks().items():
+        sr = sunrise(target, peak["lat"], peak["lon"], peak["summit_m"])
+        valid = (sr + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)
+        # newest run that is already published (runs every 3 h, online ~2 h after start)
+        ref = (now - timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
+        ref -= timedelta(hours=ref.hour % 3)
+        for _ in range(4):
+            horizon = int((valid - ref).total_seconds() // 3600)
+            ref_s = ref.strftime("%Y-%m-%dT%H:%M:%SZ")
+            ctrl = icon.search("CLC", ref_s, horizon, False)
+            pert = icon.search("CLC", ref_s, horizon, True)
+            if ctrl and pert and horizon <= 33:
+                break
+            ref -= timedelta(hours=3)
+        else:
+            print("no ICON-CH1 run found")
+            return
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {}
+            for name, href in (("horizontal", icon.static_href("horizontal_constants_icon-ch1-eps.grib2")),
+                               ("vertical", icon.static_href("vertical_constants_icon-ch1-eps.grib2")),
+                               ("ctrl", ctrl[0]), ("pert", pert[0])):
+                paths[name] = f"{tmp}/{name}.grib2"
+                urllib.request.urlretrieve(href, paths[name])
+            v = peak["valley"]
+            keep, full, ground, low, s = icon.grid(paths["horizontal"], paths["vertical"], v["lat"], v["lon"],
+                                                   peak["lat"], peak["lon"])
+            members = {**icon.member_columns(paths["ctrl"], keep), **icon.member_columns(paths["pert"], keep)}
+        res = {m: icon.summarise(c, full, low, s, peak["summit_m"]) for m, c in sorted(members.items())}
+        tops = [r["fog_top_m"] for r in res.values() if r["fog_top_m"] is not None and r["fog_fraction"] >= 0.5]
+        row = {"date": target.isoformat(), "run_utc": ref_s, "valid_utc": valid.strftime("%Y-%m-%dT%H:%MZ"),
+               "members": len(res), "p_above_fog": round(sum(r["above_fog"] for r in res.values()) / len(res), 2),
+               "p_valley_fog": round(sum(r["fog_fraction"] >= 0.5 for r in res.values()) / len(res), 2),
+               "p_summit_cloud": round(sum(r["summit_clc"] >= icon.CLOUD for r in res.values()) / len(res), 2),
+               "fog_top_median_m": None if not tops else round(float(np.median(tops))),
+               "fog_top_min_m": None if not tops else round(min(tops)),
+               "fog_top_max_m": None if not tops else round(max(tops)),
+               "per_member": json.dumps({m: r["fog_top_m"] if r["fog_fraction"] >= 0.5 else None for m, r in res.items()})}
+        append_csv(DATA / f"icon_{pid}.csv", row)
+        latest = SITE / "data" / f"{pid}.json"
+        if latest.exists():
+            d = json.loads(latest.read_text())
+            if d.get("date") == row["date"]:
+                d["icon"] = {k: row[k] for k in row if k != "per_member"}
+                latest.write_text(json.dumps(d, indent=2))
+        print(json.dumps(row, indent=2))
+
+
 def append_csv(path, row: dict):
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
@@ -286,6 +343,7 @@ def main():
     p = sub.add_parser("label"); p.add_argument("--history", action="store_true"); p.set_defaults(func=cmd_label)
     p = sub.add_parser("train"); p.set_defaults(func=cmd_train)
     p = sub.add_parser("webcam-train"); p.set_defaults(func=cmd_webcam_train)
+    p = sub.add_parser("icon-collect"); p.set_defaults(func=cmd_icon_collect)
     p = sub.add_parser("webcam-check"); p.add_argument("--days", type=int, default=7); p.set_defaults(func=cmd_webcam_check)
     args = ap.parse_args()
     args.func(args)

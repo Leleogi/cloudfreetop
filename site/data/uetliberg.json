@@ -51,5 +51,17 @@
     "valley_cloud_cover": 100.0,
     "inversion_k": -0.1
   },
-  "webcam": "https://uetliberg.roundshot.com/"
+  "webcam": "https://uetliberg.roundshot.com/",
+  "icon": {
+    "date": "2026-12-22",
+    "run_utc": "2026-12-21T18:00:00Z",
+    "valid_utc": "2026-12-22T07:00Z",
+    "members": 11,
+    "p_above_fog": 0.55,
+    "p_valley_fog": 0.73,
+    "p_summit_cloud": 0.18,
+    "fog_top_median_m": 612,
+    "fog_top_min_m": 505,
+    "fog_top_max_m": 1024
+  }
 }
