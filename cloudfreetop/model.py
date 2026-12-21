@@ -6,10 +6,11 @@ Lägern (845 m, about summit height) and Kloten (426 m, the lowland).
 import math
 from datetime import date, datetime, timedelta, timezone
 
-FEATURES = ["lae_rh", "klo_rh", "inversion_k", "klo_qff", "klo_wind", "lae_wind", "klo_sun_min"]
+FEATURES = ["lae_rh", "klo_rh", "inversion_k", "klo_qff", "klo_wind", "lae_wind", "klo_sun_min",
+            "city_inv_k", "heub_rh"]  # last two: City of Zurich stations, early afternoon
 
 
-def evening_features(lae: dict, klo: dict, day: date) -> dict | None:
+def evening_features(lae: dict, klo: dict, day: date, city: dict | None = None) -> dict | None:
     """Features for the morning of `day`, from the evening before. lae/klo: {utc datetime: row}."""
     ev = day - timedelta(days=1)
     t0 = datetime(ev.year, ev.month, ev.day, 16, tzinfo=timezone.utc)
@@ -31,7 +32,20 @@ def evening_features(lae: dict, klo: dict, day: date) -> dict | None:
     lt, kt = mean(lae, "tre200s0"), mean(klo, "tre200s0")
     if lt is not None and kt is not None:
         f["inversion_k"] = lt - kt
-    return None if any(v is None for v in f.values()) else f
+    if any(v is None for v in f.values()):
+        return None
+    # City of Zurich (optional): Heubeeribüel 610 m minus Stampfenbachstrasse 445 m, and Heubeeribüel humidity
+    f["city_inv_k"] = f["heub_rh"] = None
+    if city:
+        hours = [datetime(ev.year, ev.month, ev.day, h, tzinfo=timezone.utc) for h in (12, 13)]
+
+        def cm(st, par):
+            v = [city[(st, par, t)] for t in hours if (st, par, t) in city]
+            return sum(v) / len(v) if v else None
+        ht, st = cm("Zch_Heubeeribüel", "T"), cm("Zch_Stampfenbachstrasse", "T")
+        f["city_inv_k"] = None if ht is None or st is None else ht - st
+        f["heub_rh"] = cm("Zch_Heubeeribüel", "Hr")
+    return f
 
 
 def _day_sum(src, d, key):
@@ -64,7 +78,9 @@ def fit(X: list[dict], y: list[int], l2: float = 1.0, steps: int = 800, lr: floa
 
 
 def predict(m: dict, x: dict) -> float:
-    return _sig(m["b"] + sum(m["w"][k] * (x[k] - m["mu"][k]) / m["sd"][k] for k in m["features"]))
+    """Missing inputs (e.g. city data not published yet) count as average, i.e. they don't move the result."""
+    return _sig(m["b"] + sum(m["w"][k] * ((x[k] if x.get(k) is not None else m["mu"][k]) - m["mu"][k]) / m["sd"][k]
+                             for k in m["features"]))
 
 
 def cross_validate(X: list[dict], y: list[int], k: int = 5) -> dict:

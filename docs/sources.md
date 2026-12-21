@@ -37,3 +37,14 @@ this public repo. Before any automated downloading or image analysis it's worth 
 - **More slope stations**: Hörnli (1133 m), Napf (1404 m), Bantiger (942 m), Chasseral (1594 m) for other peaks
   and to locate the fog top from many stations at once.
 - **Other webcams** (Felsenegg, Albis, Hörnli…) for more peaks.
+
+## Tested 2026-12-21 (5-fold CV on 356 labeled mornings, above-fog AUC; baseline 0.81)
+
+| Input | Result | Kept? |
+|---|---|---|
+| City of Zurich Heubeeribüel (610 m) minus Stampfenbach (445 m) temperature + Heubeeribüel humidity, 12-13 UTC | AUC 0.83, Brier 0.095 → 0.092 | ✅ |
+| Zurich airport METAR (Ogimet): cloud base, ceiling, visibility, fog codes 16-18 UTC | no gain (0.80-0.81) | ❌ (the Kloten station already sees the fog) |
+| Bise (pressure Kloten minus Geneva), pressure trend, Lägern wind direction, yesterday's outcome | no gain or worse | ❌ |
+| Lake stations (Tecdottir API) | download works, not tested yet | – |
+
+With only ~50 above-fog mornings, differences below ~0.02 AUC are noise. Re-test once more winters are labeled.

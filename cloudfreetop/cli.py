@@ -13,7 +13,7 @@ import json
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import DATA, ROOT, SITE, labels, meteoswiss, model, openmeteo, predict
+from . import DATA, ROOT, SITE, labels, meteoswiss, model, openmeteo, predict, zurich
 from .sun import sunrise
 
 TZ = ZoneInfo("Europe/Zurich")
@@ -92,14 +92,19 @@ def station_probs(pid: str, peak: dict, target: date) -> dict:
     except Exception as e:
         print(f"station data unavailable: {e}")
         return out
-    x = model.evening_features(hi, lo, target)
+    try:
+        city = zurich.fetch_year(target.year if target.month > 1 or target.day > 1 else target.year - 1)
+    except Exception as e:
+        print(f"city data unavailable: {e}")
+        city = None
+    x = model.evening_features(hi, lo, target, city)
     if x is None:
         print("station features incomplete (run after 18 UTC)")
         return out
     return {"p_above_fog": round(model.predict(m["above_fog"], x), 2),
             "p_sun_top": round(model.predict(m["sun_top"], x), 2),
             "station_model": {"trained": m["trained"], "n": m["n"], "cv": m["cv"],
-                              "features": {k: round(v, 1) for k, v in x.items()}}}
+                              "features": {k: None if v is None else round(v, 1) for k, v in x.items()}}}
 
 
 TRUSTED_FROM = "2024-12-01"   # Leo reviewed every winter morning from here on (webcam archive start) ...
@@ -127,6 +132,9 @@ def cmd_train(args):
             for p in ("historical_2020-2029", "recent"):
                 rows += meteoswiss.fetch(s, "t", p)
             series[s] = _index(rows)
+        city = {}
+        for year in range(int(TRUSTED_FROM[:4]), datetime.now(timezone.utc).year + 1):
+            city.update(zurich.fetch_year(year))
         with (DATA / f"labels_{pid}.csv").open() as fh:
             lab = list(csv.DictReader(fh))
         X, y_fog, y_sun = [], [], []
@@ -135,8 +143,8 @@ def cmd_train(args):
             label = trusted_label(r)
             if label in (None, "unclear", "mixed", "unknown"):
                 continue
-            x = model.evening_features(series[st["high"]], series[st["low"]], date.fromisoformat(d))
-            if x is None:
+            x = model.evening_features(series[st["high"]], series[st["low"]], date.fromisoformat(d), city)
+            if x is None or any(v is None for v in x.values()):
                 continue
             X.append(x)
             y_fog.append(int(label == "above_fog"))

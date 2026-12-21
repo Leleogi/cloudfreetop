@@ -11,7 +11,7 @@ what really happened. Later: any Swiss peak, a map, and a model that learns from
 | Piece | What it does | Source |
 |---|---|---|
 | `cloudfreetop/labels.py` | **Ground truth.** Sunshine minutes on the Uetliberg summit vs. Kloten/Affoltern in the 2 h after sunrise → `above_fog`, `in_cloud`, `clear_everywhere`, `mixed`. Backfilled to 2012 (~20 above-fog mornings per winter). | MeteoSwiss SwissMetNet (UEB, KLO, REH) |
-| `cloudfreetop/model.py` | **Main forecast.** Logistic regression on the evening's station data (Lägern vs. Kloten: humidity, inversion, wind, sunshine), trained on Leo's webcam labels since Dec 2024. Cross-validated AUC ≈ 0.81. Retrained weekly. | MeteoSwiss SwissMetNet (LAE, KLO) |
+| `cloudfreetop/model.py` | **Main forecast.** Logistic regression on the evening's station data (Lägern vs. Kloten: humidity, inversion, wind, sunshine; City of Zurich Heubeeribüel vs. Stampfenbach), trained on Leo's webcam labels since Dec 2024. Cross-validated AUC ≈ 0.83. Retrained weekly. | MeteoSwiss SwissMetNet (LAE, KLO) |
 | `cloudfreetop/predict.py` | **Model-forecast rules (comparison).** Simple rules: is the valley in fog, is the summit dry and above an inversion, where is the fog top? Not calibrated yet. | MeteoSwiss ICON-CH2 + DWD ICON-D2 levels via Open-Meteo |
 | `cloudfreetop/sun.py` | Sunrise (NOAA formula, no dependencies). | – |
 | `site/index.html` | The page: probability, sunrise, last 14 mornings. | – |
