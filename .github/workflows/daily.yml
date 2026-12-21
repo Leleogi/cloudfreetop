@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt -r requirements-icon.txt
       - name: Cache webcam thumbnails (never committed)
         uses: actions/cache@v4
         with:
@@ -45,6 +45,9 @@ jobs:
             python -m cloudfreetop.cli webcam-train
             python -m cloudfreetop.cli train
           fi
+      - name: Ensemble fog top (ICON-CH1-EPS, evening run only, ~1.6 GB download deleted after use)
+        if: github.event.schedule == '15 18 * * *'
+        run: python -m cloudfreetop.cli icon-collect || echo "ensemble not available, continuing"
       - name: Forecast
         run: python -m cloudfreetop.cli forecast
       - name: Commit data
