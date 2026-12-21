@@ -4,7 +4,7 @@
   "summit_m": 870,
   "date": "2026-12-22",
   "sunrise_local": "08:03",
-  "issued_utc": "2026-12-21T17:12Z",
+  "issued_utc": "2026-12-21T17:13Z",
   "p_above_fog": 0.08,
   "p_sun_top": 0.11,
   "station_model": {
@@ -33,6 +33,21 @@
       "lae_wind": 4.7,
       "klo_sun_min": 4.0
     }
+  },
+  "nwp_p_valley_fog": 0.98,
+  "nwp_p_summit_clear": 0.01,
+  "nwp_p_above_fog": 0.3,
+  "fog_top_m": 464,
+  "nwp_features": {
+    "summit_temperature_2m": -2.1,
+    "summit_relative_humidity_2m": 100.0,
+    "summit_cloud_cover_low": 89.3,
+    "summit_cloud_cover": 98.3,
+    "valley_temperature_2m": 1.0,
+    "valley_relative_humidity_2m": 98.0,
+    "valley_cloud_cover_low": 100.0,
+    "valley_cloud_cover": 100.0,
+    "inversion_k": -0.1
   },
   "webcam": "https://uetliberg.roundshot.com/"
 }
