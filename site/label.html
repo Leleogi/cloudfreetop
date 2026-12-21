@@ -18,6 +18,12 @@
   <p class="muted">Zeigt das Uto-Kulm-Webcam-Bild ca. 1 h nach Sonnenaufgang. Tasten: <b>1</b> über dem Nebel, <b>2</b> im Nebel/bewölkt,
   <b>3</b> überall klar, <b>4</b> unklar, <b>←/→</b> blättern. Labels bleiben im Browser gespeichert; „Export“ lädt eine CSV,
   die als <code>data/manual_labels_uetliberg.csv</code> ins Repo kommt.</p>
+  <details class="muted" open><summary>Definitionen (Bild ca. 1 h nach Sonnenaufgang)</summary>
+  <b>über Nebel</b>: Gipfel in der Sonne / klarer Luft, darunter geschlossene Nebel- oder Hochnebeldecke. ·
+  <b>im Nebel</b>: Gipfel im Nebel, oder eine Wolkendecke darüber verdeckt die Sonne. ·
+  <b>klar</b>: keine Nebeldecke unten, Mittelland und Stadt sichtbar (vereinzelte Nebelfetzen zählen als klar). ·
+  <b>unklar</b>: nicht entscheidbar (Bild fehlt/schwarz, Linse verschneit, Nebelobergrenze genau am Gipfel, gemischt) – wird nicht fürs Training verwendet.
+  </details>
   <label>Zeige: <select id="filter">
     <option value="todo">nur automatisch unklare Tage (gemischt)</option>
     <option value="winter">alle Winter-Tage (Okt–Feb)</option>
