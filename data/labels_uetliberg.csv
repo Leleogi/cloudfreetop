@@ -5455,9 +5455,9 @@ date,summit_sun,lowland_sun,label,manual_label,webcam_label,webcam_conf,webcam_p
 2026-12-12,1.0,0.91,clear_everywhere,,,,,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-12/08-50-00/2026-12-12-08-50-00_quarter.jpg
 2026-12-13,0.0,0.0,in_cloud,overcast_high,,,,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-13/08-50-00/2026-12-13-08-50-00_quarter.jpg
 2026-12-14,0.0,0.0,in_cloud,overcast_high,,,,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-14/08-50-00/2026-12-14-08-50-00_quarter.jpg
-2026-12-15,0.61,0.68,clear_everywhere,,,,,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-15/08-50-00/2026-12-15-08-50-00_quarter.jpg
-2026-12-16,1.0,0.0,above_fog,,,,,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-16/08-50-00/2026-12-16-08-50-00_quarter.jpg
-2026-12-17,0.37,0.0,mixed,above_fog,,,,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-17/09-00-00/2026-12-17-09-00-00_quarter.jpg
+2026-12-15,0.61,0.68,clear_everywhere,,clear_everywhere,0.64,0.0,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-15/08-50-00/2026-12-15-08-50-00_quarter.jpg
+2026-12-16,1.0,0.0,above_fog,,above_fog,0.92,0.92,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-16/08-50-00/2026-12-16-08-50-00_quarter.jpg
+2026-12-17,0.37,0.0,mixed,above_fog,above_fog,0.94,0.94,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-17/09-00-00/2026-12-17-09-00-00_quarter.jpg
 2026-12-18,0.02,0.0,in_cloud,overcast_high,overcast_high,0.99,0.0,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-18/09-00-00/2026-12-18-09-00-00_quarter.jpg
 2026-12-19,0.0,0.0,in_cloud,overcast_high,overcast_high,1.0,0.0,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-19/09-00-00/2026-12-19-09-00-00_quarter.jpg
 2026-12-20,0.0,0.0,in_cloud,,in_cloud,1.0,0.0,https://storage2.roundshot.com/53aacd05e65407.10715840/2026-12-20/09-00-00/2026-12-20-09-00-00_quarter.jpg
