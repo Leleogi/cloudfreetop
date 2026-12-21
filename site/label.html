@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudFreeTop – Webcam labeln</title>
+<style>
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:#0f1720; color:#e8eef4; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  img { width:100%; border-radius:8px; background:#17212c; min-height:120px; }
+  button { font-size:1rem; padding:10px 14px; margin:4px; border-radius:8px; border:0; cursor:pointer; }
+  .muted { color:#8fa1b3; font-size:.9rem; } select { font-size:1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Webcam-Bilder labeln</h1>
+  <p class="muted">Zeigt das Uto-Kulm-Webcam-Bild ca. 1 h nach Sonnenaufgang. Tasten: <b>1</b> über dem Nebel, <b>2</b> im Nebel/bewölkt,
+  <b>3</b> überall klar, <b>4</b> unklar, <b>←/→</b> blättern. Labels bleiben im Browser gespeichert; „Export“ lädt eine CSV,
+  die als <code>data/manual_labels_uetliberg.csv</code> ins Repo kommt.</p>
+  <label>Zeige: <select id="filter">
+    <option value="todo">nur automatisch unklare Tage (gemischt)</option>
+    <option value="winter">alle Winter-Tage (Okt–Feb)</option>
+    <option value="all">alle Tage</option>
+  </select></label>
+  <button id="export">Export CSV</button>
+  <h2 id="day">–</h2>
+  <div class="muted" id="auto"></div>
+  <img id="img" alt="Webcam-Bild">
+  <div>
+    <button data-l="above_fog">1 · über dem Nebel</button>
+    <button data-l="in_cloud">2 · im Nebel / bewölkt</button>
+    <button data-l="clear_everywhere">3 · überall klar</button>
+    <button data-l="unclear">4 · unklar</button>
+    <button id="prev">←</button><button id="next">→</button>
+  </div>
+  <div class="muted" id="count"></div>
+</main>
+<script>
+const KEY = "cloudfreetop-labels-uetliberg";
+const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+let all = [], list = [], i = 0;
+const $ = id => document.getElementById(id);
+
+function show() {
+  if (!list.length) { $("day").textContent = "Keine Tage"; return; }
+  i = Math.max(0, Math.min(i, list.length - 1));
+  const r = list[i];
+  $("day").textContent = `${r.date}  ${saved[r.date] ? "→ " + saved[r.date] : ""}`;
+  $("auto").textContent = `automatisch: ${r.label} (Gipfel Sonne ${r.summit_sun}, Tal ${r.lowland_sun})`;
+  $("img").src = r.webcam && r.webcam.startsWith("https://") ? r.webcam : "";
+  $("count").textContent = `${i + 1} / ${list.length} · gelabelt: ${Object.keys(saved).length}`;
+}
+function applyFilter() {
+  const f = $("filter").value;
+  list = all.filter(r => f === "all" || (f === "winter" ? [10, 11, 12, 1, 2].includes(+r.date.slice(5, 7)) : r.label === "mixed"));
+  i = list.findIndex(r => !saved[r.date]); if (i < 0) i = 0; show();
+}
+function setLabel(l) { saved[list[i].date] = l; localStorage.setItem(KEY, JSON.stringify(saved)); i++; show(); }
+
+document.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", () => setLabel(b.dataset.l)));
+$("prev").addEventListener("click", () => { i--; show(); });
+$("next").addEventListener("click", () => { i++; show(); });
+$("filter").addEventListener("change", applyFilter);
+document.addEventListener("keydown", e => {
+  const m = { "1": "above_fog", "2": "in_cloud", "3": "clear_everywhere", "4": "unclear" };
+  if (m[e.key]) setLabel(m[e.key]); if (e.key === "ArrowLeft") { i--; show(); } if (e.key === "ArrowRight") { i++; show(); }
+});
+$("export").addEventListener("click", () => {
+  const csv = "date,manual_label\n" + Object.keys(saved).sort().map(d => `${d},${saved[d]}`).join("\n") + "\n";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "manual_labels_uetliberg.csv"; a.click();
+});
+fetch("data/labels_uetliberg.csv").then(r => r.text()).then(txt => {
+  const [head, ...lines] = txt.trim().split("\n"); const cols = head.split(",");
+  all = lines.map(l => Object.fromEntries(l.split(",").map((v, k) => [cols[k], v])));
+  applyFilter();
+});
+</script>
+</body>
+</html>

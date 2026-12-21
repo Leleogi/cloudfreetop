@@ -1,0 +1,46 @@
+name: daily
+
+on:
+  schedule:
+    - cron: "30 16 * * *"   # 17:30 Zurich (winter): evening forecast for tomorrow
+    - cron: "30 19 * * *"   # 20:30 Zurich (winter): refresh with the newer model run
+    - cron: "0 11 * * *"    # 12:00 Zurich: label this morning from the sunshine sensors
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Label recent mornings
+        run: python -m cloudfreetop.cli label
+      - name: Forecast
+        run: python -m cloudfreetop.cli forecast
+      - name: Commit data
+        run: |
+          git config user.name "cloudfreetop-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site/data
+          git diff --cached --quiet || git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
+      - name: Build site
+        run: cp data/labels_*.csv site/data/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

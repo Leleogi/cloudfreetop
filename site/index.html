@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudFreeTop – über dem Nebel?</title>
+<style>
+  :root { --bg:#0f1720; --card:#17212c; --fg:#e8eef4; --muted:#8fa1b3; --sun:#f5b942; --fog:#7d8b99; }
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:720px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:1.4rem; margin:0 0 4px; } .muted { color:var(--muted); font-size:.9rem; }
+  .card { background:var(--card); border-radius:14px; padding:20px; margin:16px 0; }
+  .big { font-size:3.4rem; font-weight:700; line-height:1; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; } .row > div { flex:1 1 140px; }
+  .bar { height:10px; border-radius:5px; background:#2a3846; overflow:hidden; margin-top:6px; }
+  .bar > span { display:block; height:100%; background:var(--sun); }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; } td, th { padding:4px 6px; text-align:left; border-bottom:1px solid #243140; }
+  .above_fog { color:var(--sun); } .in_cloud { color:var(--fog); } a { color:#8cc4ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Uetliberg: über dem Nebel?</h1>
+  <div class="muted" id="issued">Lade Prognose…</div>
+
+  <div class="card">
+    <div class="muted">Chance, dass der Gipfel morgen früh über dem Hochnebel liegt</div>
+    <div class="big" id="p">–</div>
+    <div class="bar"><span id="pbar" style="width:0"></span></div>
+    <div class="row" style="margin-top:16px">
+      <div><div class="muted">Sonnenaufgang</div><div id="sunrise">–</div></div>
+      <div><div class="muted">Nebel im Tal</div><div id="pvalley">–</div></div>
+      <div><div class="muted">Gipfel wolkenfrei</div><div id="psummit">–</div></div>
+      <div><div class="muted">Nebelobergrenze (Modell)</div><div id="top">–</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="muted">Die letzten Morgen (gemessen: Sonnenschein auf dem Uetliberg vs. Kloten/Affoltern)</div>
+    <table><thead><tr><th>Datum</th><th>Gipfel Sonne</th><th>Tal Sonne</th><th>Ergebnis</th><th>Webcam</th></tr></thead>
+    <tbody id="hist"></tbody></table>
+  </div>
+
+  <p class="muted">Version 1: einfache Regeln auf MeteoSchweiz ICON-Prognosen (via Open-Meteo), noch nicht kalibriert.
+  Daten: MeteoSchweiz Open Data, Open-Meteo. <a href="label.html">Webcam-Bilder labeln</a> ·
+  <a href="https://github.com/Leleogi/cloudfreetop">Code</a></p>
+</main>
+<script>
+const NAMES = { above_fog: "über dem Nebel ☀️", in_cloud: "im Nebel / bewölkt", clear_everywhere: "überall klar", mixed: "gemischt", unknown: "?" };
+const pct = x => x == null ? "–" : Math.round(x * 100) + " %";
+const set = (id, txt) => { document.getElementById(id).textContent = txt; };
+
+fetch("data/uetliberg.json").then(r => r.json()).then(d => {
+  set("title", `${d.name}: über dem Nebel am ${new Date(d.date).toLocaleDateString("de-CH", {weekday:"long", day:"numeric", month:"long"})}?`);
+  set("issued", `Prognose erstellt ${d.issued_utc} (UTC)`);
+  set("p", pct(d.p_above_fog));
+  document.getElementById("pbar").style.width = Math.round(d.p_above_fog * 100) + "%";
+  set("sunrise", d.sunrise_local + " Uhr");
+  set("pvalley", pct(d.p_valley_fog));
+  set("psummit", pct(d.p_summit_clear));
+  set("top", d.fog_top_m == null ? "–" : `${d.fog_top_m} m (Gipfel ${d.summit_m} m)`);
+}).catch(() => set("issued", "Noch keine Prognose verfügbar."));
+
+fetch("data/labels_uetliberg.csv").then(r => r.text()).then(txt => {
+  const [head, ...lines] = txt.trim().split("\n");
+  const cols = head.split(",");
+  const rows = lines.map(l => Object.fromEntries(l.split(",").map((v, i) => [cols[i], v]))).slice(-14).reverse();
+  const tb = document.getElementById("hist");
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    const label = r.manual_label || r.label;
+    for (const [txt, cls] of [[r.date], [pct(+r.summit_sun)], [pct(r.lowland_sun === "" ? null : +r.lowland_sun)], [NAMES[label] || label, label]]) {
+      const td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; tr.appendChild(td);
+    }
+    const td = document.createElement("td");
+    if (r.webcam && r.webcam.startsWith("https://")) { const a = document.createElement("a"); a.href = r.webcam; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Bild"; td.appendChild(a); }
+    tr.appendChild(td); tb.appendChild(tr);
+  }
+});
+</script>
+</body>
+</html>

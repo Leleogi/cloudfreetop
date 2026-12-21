@@ -1,0 +1,16 @@
+{
+  "uetliberg": {
+    "name": "Uetliberg (Uto Kulm)",
+    "lat": 47.3497,
+    "lon": 8.4917,
+    "summit_m": 870,
+    "valley": {"name": "Zürich city", "lat": 47.3769, "lon": 8.5417, "elev_m": 408},
+    "summit_station": "UEB",
+    "lowland_stations": ["KLO", "REH"],
+    "inversion_pair": {"low": "KLO", "high": "LAE"},
+    "webcam": {
+      "page": "https://uetliberg.roundshot.com/",
+      "image_template": "https://storage2.roundshot.com/53aacd05e65407.10715840/{date}/{time}/{date}-{time}_{size}.jpg"
+    }
+  }
+}
