@@ -4,34 +4,36 @@
   "summit_m": 870,
   "date": "2026-12-22",
   "sunrise_local": "08:03",
-  "issued_utc": "2026-12-21T17:51Z",
-  "p_above_fog": 0.08,
+  "issued_utc": "2026-12-21T18:05Z",
+  "p_above_fog": 0.07,
   "p_sun_top": 0.11,
   "station_model": {
     "trained": "2026-12-21",
-    "n": 357,
+    "n": 356,
     "cv": {
       "above_fog": {
-        "brier": 0.095,
-        "brier_climatology": 0.122,
-        "auc": 0.808,
+        "brier": 0.092,
+        "brier_climatology": 0.123,
+        "auc": 0.832,
         "base_rate": 0.143
       },
       "sun_top": {
-        "brier": 0.183,
-        "brier_climatology": 0.205,
-        "auc": 0.72,
+        "brier": 0.184,
+        "brier_climatology": 0.206,
+        "auc": 0.716,
         "base_rate": 0.289
       }
     },
     "features": {
       "lae_rh": 98.5,
-      "klo_rh": 85.5,
+      "klo_rh": 85.6,
       "inversion_k": -3.3,
       "klo_qff": 1009.6,
       "klo_wind": 2.8,
-      "lae_wind": 4.7,
-      "klo_sun_min": 4.0
+      "lae_wind": 4.8,
+      "klo_sun_min": 4.0,
+      "city_inv_k": -1.8,
+      "heub_rh": 88.7
     }
   },
   "nwp_p_valley_fog": 0.98,
