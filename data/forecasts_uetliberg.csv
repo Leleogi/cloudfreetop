@@ -1,9 +1,2 @@
-peak,name,summit_m,date,sunrise_local,issued_utc,p_valley_fog,p_summit_clear,p_above_fog,fog_top_m,webcam,summit_temperature_2m,summit_relative_humidity_2m,summit_cloud_cover_low,summit_cloud_cover,valley_temperature_2m,valley_relative_humidity_2m,valley_cloud_cover_low,valley_cloud_cover,inversion_k
-uetliberg,Uetliberg (Uto Kulm),870,2026-12-22,08:03,2026-12-21T15:10Z,0.98,0.01,0.49,461,https://uetliberg.roundshot.com/,-2.1,100.0,89.3,98.3,1.0,98.0,100.0,100.0,-0.1
-uetliberg,Uetliberg (Uto Kulm),870,2026-12-22,08:03,2026-12-21T15:12Z,0.98,0.01,0.3,461,https://uetliberg.roundshot.com/,-2.1,100.0,89.3,98.3,1.0,98.0,100.0,100.0,-0.1
-uetliberg,Uetliberg (Uto Kulm),870,2026-12-22,08:03,2026-12-21T15:19Z,0.98,0.01,0.3,461,https://uetliberg.roundshot.com/,-2.1,100.0,89.3,98.3,1.0,98.0,100.0,100.0,-0.1
-uetliberg,Uetliberg (Uto Kulm),870,2026-12-22,08:03,2026-12-21T15:59Z,0.98,0.01,0.3,461,https://uetliberg.roundshot.com/,-2.1,100.0,89.3,98.3,1.0,98.0,100.0,100.0,-0.1
-uetliberg,Uetliberg (Uto Kulm),870,2026-12-22,08:03,2026-12-21T16:01Z,0.98,0.01,0.3,464,https://uetliberg.roundshot.com/,-2.1,100.0,89.3,98.3,1.0,98.0,100.0,100.0,-0.1
-uetliberg,Uetliberg (Uto Kulm),870,2026-12-22,08:03,2026-12-21T16:33Z,0.98,0.01,0.3,464,https://uetliberg.roundshot.com/,-2.1,100.0,89.3,98.3,1.0,98.0,100.0,100.0,-0.1
-uetliberg,Uetliberg (Uto Kulm),870,2026-12-22,08:03,2026-12-21T16:53Z,0.98,0.01,0.3,464,https://uetliberg.roundshot.com/,-2.1,100.0,89.3,98.3,1.0,98.0,100.0,100.0,-0.1
-uetliberg,Uetliberg (Uto Kulm),870,2026-12-22,08:03,2026-12-21T17:08Z,0.98,0.01,0.3,464,https://uetliberg.roundshot.com/,-2.1,100.0,89.3,98.3,1.0,98.0,100.0,100.0,-0.1
+issued_utc,date,sunrise_local,p_above_fog,p_sun_top,nwp_p_above_fog,nwp_p_valley_fog,nwp_p_summit_clear,fog_top_m
+2026-12-21T17:12Z,2026-12-22,08:03,0.08,0.11,,,,

@@ -2,8 +2,8 @@ name: daily
 
 on:
   schedule:
-    - cron: "30 16 * * *"   # 17:30 Zurich (winter): evening forecast for tomorrow
-    - cron: "30 19 * * *"   # 20:30 Zurich (winter): refresh with the newer model run
+    - cron: "15 18 * * *"   # 19:15 Zurich (winter): evening forecast, after the 16-18 UTC station window
+    - cron: "30 20 * * *"   # 21:30 Zurich (winter): refresh with the newer model run
     - cron: "0 11 * * *"    # 12:00 Zurich: label this morning from the sunshine sensors
   workflow_dispatch:
   push:
@@ -28,13 +28,19 @@ jobs:
           python-version: "3.12"
       - name: Label recent mornings
         run: python -m cloudfreetop.cli label
+      - name: Retrain station model (Sundays at noon, or when started by hand)
+        if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '0 11 * * *' && github.event_name == 'schedule')
+        run: |
+          if [ "$(date -u +%u)" = "7" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -m cloudfreetop.cli train
+          fi
       - name: Forecast
         run: python -m cloudfreetop.cli forecast
       - name: Commit data
         run: |
           git config user.name "cloudfreetop-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data site/data
+          git add data site/data models
           git diff --cached --quiet || git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
       - name: Build site

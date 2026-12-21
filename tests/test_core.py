@@ -60,3 +60,17 @@ def test_combine_models_disagree():
     probs = {"p_valley_fog": 0.98, "p_summit_clear": 0.01, "p_above_fog": 0.01}
     out = predict.combine_with_fog_top(probs, 461, 870)
     assert out["p_above_fog"] < 0.35 and out["fog_top_m"] == 461
+
+
+def test_model_learns_simple_rule():
+    from cloudfreetop import model
+    X, y = [], []
+    for i in range(200):
+        x = {k: (i * 37 % 11) - 5.0 for k in model.FEATURES}
+        x["klo_rh"] = 60 + (i % 40)
+        X.append(x)
+        y.append(int(x["klo_rh"] > 85))
+    m = model.fit(X, y)
+    assert model.predict(m, {**X[0], "klo_rh": 99}) > 0.8
+    assert model.predict(m, {**X[0], "klo_rh": 61}) < 0.2
+    assert model.cross_validate(X, y)["auc"] > 0.9

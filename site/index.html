@@ -29,9 +29,20 @@
     <div class="bar"><span id="pbar" style="width:0"></span></div>
     <div class="row" style="margin-top:16px">
       <div><div class="muted">Sonnenaufgang</div><div id="sunrise">–</div></div>
+      <div><div class="muted">Sonne auf dem Gipfel</div><div id="psun">–</div></div>
+      <div><div class="muted">Treffsicherheit (Test)</div><div id="skill">–</div></div>
+    </div>
+    <p class="muted" style="margin-bottom:0">Basis: Messungen von heute Abend (Lägern 845 m vs. Kloten 426 m: Feuchte, Temperaturumkehr, Wind, Sonne),
+    gelernt aus deinen gelabelten Morgen.</p>
+  </div>
+
+  <div class="card">
+    <div class="muted">Zum Vergleich: Wettermodell MeteoSchweiz ICON (Regeln, noch nicht kalibriert)</div>
+    <div class="row" style="margin-top:8px">
+      <div><div class="muted">über dem Nebel</div><div id="nwp">–</div></div>
       <div><div class="muted">Nebel im Tal</div><div id="pvalley">–</div></div>
       <div><div class="muted">Gipfel wolkenfrei</div><div id="psummit">–</div></div>
-      <div><div class="muted">Nebelobergrenze (Modell)</div><div id="top">–</div></div>
+      <div><div class="muted">Nebelobergrenze</div><div id="top">–</div></div>
     </div>
   </div>
 
@@ -52,12 +63,17 @@ const set = (id, txt) => { document.getElementById(id).textContent = txt; };
 
 fetch("data/uetliberg.json").then(r => r.json()).then(d => {
   set("title", `${d.name}: über dem Nebel am ${new Date(d.date).toLocaleDateString("de-CH", {weekday:"long", day:"numeric", month:"long"})}?`);
-  set("issued", `Prognose erstellt ${d.issued_utc} (UTC)`);
-  set("p", pct(d.p_above_fog));
-  document.getElementById("pbar").style.width = Math.round(d.p_above_fog * 100) + "%";
+  set("issued", `Prognose erstellt ${new Date(d.issued_utc.replace("Z", ":00Z")).toLocaleString("de-CH")}`);
+  const main = d.p_above_fog ?? d.nwp_p_above_fog;
+  set("p", pct(main));
+  document.getElementById("pbar").style.width = Math.round((main || 0) * 100) + "%";
   set("sunrise", "ca. " + d.sunrise_local + " Uhr");
-  set("pvalley", pct(d.p_valley_fog));
-  set("psummit", pct(d.p_summit_clear));
+  set("psun", pct(d.p_sun_top));
+  const cv = d.station_model && d.station_model.cv.above_fog;
+  set("skill", cv ? `AUC ${cv.auc} · ${d.station_model.n} Morgen` : "–");
+  set("nwp", pct(d.nwp_p_above_fog));
+  set("pvalley", pct(d.nwp_p_valley_fog));
+  set("psummit", pct(d.nwp_p_summit_clear));
   set("top", d.fog_top_m == null ? "–" : `${d.fog_top_m} m (Gipfel ${d.summit_m} m)`);
 }).catch(() => set("issued", "Noch keine Prognose verfügbar."));
 
