@@ -60,7 +60,7 @@ def append_csv(path, row: dict):
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
     with path.open("a", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(row))
+        w = csv.DictWriter(fh, fieldnames=list(row), lineterminator="\n")
         if new:
             w.writeheader()
         w.writerow(row)
@@ -88,7 +88,7 @@ def cmd_label(args):
             r["manual_label"] = old.get(d, {}).get("manual_label", "")
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=["date", "summit_sun", "lowland_sun", "label", "manual_label", "webcam"])
+            w = csv.DictWriter(fh, lineterminator="\n", fieldnames=["date", "summit_sun", "lowland_sun", "label", "manual_label", "webcam"])
             w.writeheader()
             for d in sorted(merged):
                 w.writerow({k: merged[d].get(k) for k in w.fieldnames})

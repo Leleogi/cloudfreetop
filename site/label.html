@@ -72,7 +72,7 @@ $("export").addEventListener("click", () => {
   a.download = "manual_labels_uetliberg.csv"; a.click();
 });
 fetch("data/labels_uetliberg.csv").then(r => r.text()).then(txt => {
-  const [head, ...lines] = txt.trim().split("\n"); const cols = head.split(",");
+  const [head, ...lines] = txt.trim().split(/\r?\n/); const cols = head.split(",");
   all = lines.map(l => Object.fromEntries(l.split(",").map((v, k) => [cols[k], v])));
   applyFilter();
 });

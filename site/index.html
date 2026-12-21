@@ -62,7 +62,7 @@ fetch("data/uetliberg.json").then(r => r.json()).then(d => {
 }).catch(() => set("issued", "Noch keine Prognose verfügbar."));
 
 fetch("data/labels_uetliberg.csv").then(r => r.text()).then(txt => {
-  const [head, ...lines] = txt.trim().split("\n");
+  const [head, ...lines] = txt.trim().split(/\r?\n/);
   const cols = head.split(",");
   const rows = lines.map(l => Object.fromEntries(l.split(",").map((v, i) => [cols[i], v]))).slice(-14).reverse();
   const tb = document.getElementById("hist");
