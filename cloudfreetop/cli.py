@@ -71,6 +71,13 @@ def cmd_forecast(args):
         out = {"peak": pid, "name": peak["name"], "summit_m": peak["summit_m"], "date": target.isoformat(),
                "sunrise_local": sr.astimezone(TZ).strftime("%H:%M"), "issued_utc": now.strftime("%Y-%m-%dT%H:%MZ"),
                **station_probs(pid, peak, target), **nwp, "webcam": peak.get("webcam", {}).get("page")}
+        icon_csv = DATA / f"icon_{pid}.csv"
+        if icon_csv.exists():  # keep tonight's ensemble summary when the forecast is re-run
+            with icon_csv.open() as fh:
+                rows = [r for r in csv.DictReader(fh) if r["date"] == out["date"]]
+            if rows:
+                out["icon"] = {k: (None if v == "" else float(v) if k.startswith(("p_", "fog_")) else v)
+                               for k, v in rows[-1].items() if k != "per_member"}
         SITE.joinpath("data", f"{pid}.json").write_text(json.dumps(out, indent=2))
         append_csv(DATA / f"forecasts_{pid}.csv", {k: out.get(k) for k in FORECAST_COLS})
         print(json.dumps(out, indent=2))
