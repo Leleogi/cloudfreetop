@@ -3,11 +3,11 @@ name: daily
 on:
   schedule:
     - cron: "15 18 * * *"   # 19:15 Zurich (winter): evening forecast, after the 16-18 UTC station window
-    - cron: "30 20 * * *"   # 21:30 Zurich (winter): refresh with the newer model run
     - cron: "0 11 * * *"    # 12:00 Zurich: label this morning from the sunshine sensors
   workflow_dispatch:
-  push:
+  push:            # only redeploy when code or the page changes, not for data-only commits
     branches: [main]
+    paths: ["site/**", "cloudfreetop/**", "config/**", ".github/workflows/daily.yml"]
 
 permissions:
   contents: write
