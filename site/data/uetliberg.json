@@ -4,7 +4,7 @@
   "summit_m": 870,
   "date": "2026-12-22",
   "sunrise_local": "08:03",
-  "issued_utc": "2026-12-21T17:34Z",
+  "issued_utc": "2026-12-21T17:50Z",
   "p_above_fog": 0.08,
   "p_sun_top": 0.11,
   "station_model": {
@@ -26,18 +26,18 @@
     },
     "features": {
       "lae_rh": 98.5,
-      "klo_rh": 85.4,
+      "klo_rh": 85.5,
       "inversion_k": -3.3,
       "klo_qff": 1009.6,
-      "klo_wind": 2.9,
-      "lae_wind": 4.6,
+      "klo_wind": 2.8,
+      "lae_wind": 4.7,
       "klo_sun_min": 4.0
     }
   },
   "nwp_p_valley_fog": 0.98,
   "nwp_p_summit_clear": 0.01,
   "nwp_p_above_fog": 0.3,
-  "fog_top_m": 464,
+  "fog_top_m": 463,
   "nwp_features": {
     "summit_temperature_2m": -2.1,
     "summit_relative_humidity_2m": 100.0,
