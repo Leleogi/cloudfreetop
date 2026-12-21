@@ -83,9 +83,14 @@ def cmd_label(args):
             with path.open() as fh:
                 old = {r["date"]: r for r in csv.DictReader(fh)}
         merged = {**old, **new}
+        manual = {}
+        mpath = DATA / f"manual_labels_{pid}.csv"
+        if mpath.exists():
+            with mpath.open() as fh:
+                manual = {r["date"]: r["manual_label"] for r in csv.DictReader(fh) if r.get("date")}
         for d, r in merged.items():
             r.setdefault("webcam", webcam_url(peak, date.fromisoformat(d)))
-            r["manual_label"] = old.get(d, {}).get("manual_label", "")
+            r["manual_label"] = manual.get(d, old.get(d, {}).get("manual_label", ""))
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", newline="") as fh:
             w = csv.DictWriter(fh, lineterminator="\n", fieldnames=["date", "summit_sun", "lowland_sun", "label", "manual_label", "webcam"])
