@@ -4,6 +4,8 @@
   python -m cloudfreetop.cli label               # labels for this year from sunshine sensors
   python -m cloudfreetop.cli label --history     # also 2010-2025 (one-off backfill)
   python -m cloudfreetop.cli train               # fit station models on trusted labels -> models/<peak>.json
+  python -m cloudfreetop.cli webcam-train        # fit the webcam image classifier on manual labels
+  python -m cloudfreetop.cli webcam-check        # classify recent mornings' webcam images
 """
 import argparse
 import csv
@@ -100,7 +102,20 @@ def station_probs(pid: str, peak: dict, target: date) -> dict:
                               "features": {k: round(v, 1) for k, v in x.items()}}}
 
 
-TRUSTED_FROM = "2024-12-01"  # Leo reviewed every winter morning from here on (webcam archive start)
+TRUSTED_FROM = "2024-12-01"   # Leo reviewed every winter morning from here on (webcam archive start) ...
+REVIEWED_UNTIL = "2026-12-20"  # ... until here. Later days need a manual or a confident webcam label.
+
+
+def trusted_label(r: dict) -> str | None:
+    d = r["date"]
+    if d < TRUSTED_FROM or int(d[5:7]) not in (10, 11, 12, 1, 2, 3):
+        return None
+    if d <= REVIEWED_UNTIL:
+        return r["manual_label"] or r["label"]
+    if r.get("manual_label"):
+        return r["manual_label"]
+    conf = r.get("webcam_conf")
+    return r["webcam_label"] if r.get("webcam_label") and conf and float(conf) >= 0.8 else None
 
 
 def cmd_train(args):
@@ -117,10 +132,8 @@ def cmd_train(args):
         X, y_fog, y_sun = [], [], []
         for r in lab:
             d = r["date"]
-            if d < TRUSTED_FROM or int(d[5:7]) not in (10, 11, 12, 1, 2, 3):
-                continue
-            label = r["manual_label"] or r["label"]
-            if label in ("unclear", "mixed", "unknown"):
+            label = trusted_label(r)
+            if label in (None, "unclear", "mixed", "unknown"):
                 continue
             x = model.evening_features(series[st["high"]], series[st["low"]], date.fromisoformat(d))
             if x is None:
@@ -137,6 +150,84 @@ def cmd_train(args):
         print(pid, res["n"], "days", res["cv"])
 
 
+LABEL_FIELDS = ["date", "summit_sun", "lowland_sun", "label", "manual_label", "webcam_label", "webcam_conf",
+                "webcam_p_above", "webcam"]
+
+
+def read_labels(pid: str) -> list[dict]:
+    path = DATA / f"labels_{pid}.csv"
+    if not path.exists():
+        return []
+    with path.open() as fh:
+        return list(csv.DictReader(fh))
+
+
+def write_labels(pid: str, rows: list[dict]):
+    path = DATA / f"labels_{pid}.csv"
+    with path.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, lineterminator="\n", fieldnames=LABEL_FIELDS)
+        w.writeheader()
+        for r in sorted(rows, key=lambda r: r["date"]):
+            w.writerow({k: r.get(k, "") for k in LABEL_FIELDS})
+
+
+def best_label(r: dict) -> str:
+    """Manual label first, then a confident webcam label, then the sunshine-sensor label."""
+    if r.get("manual_label"):
+        return r["manual_label"]
+    if r.get("webcam_label") and r.get("webcam_conf") not in (None, "") and float(r["webcam_conf"]) >= 0.8:
+        return r["webcam_label"]
+    return r["label"]
+
+
+def cmd_webcam_train(args):
+    from . import webcam
+    import numpy as np
+    for pid, peak in load_peaks().items():
+        X, y = [], []
+        for r in read_labels(pid):
+            if r["date"] > REVIEWED_UNTIL and not r["manual_label"]:
+                continue  # the webcam model learns only from human-checked images
+            lab = trusted_label(r)
+            if lab not in webcam.CLASSES or not r["webcam"].startswith("https://"):
+                continue
+            jpg = webcam.fetch(r["date"], r["webcam"])
+            if jpg:
+                X.append(webcam.features(jpg))
+                y.append(webcam.CLASSES.index(lab))
+        X, y = np.array(X), np.array(y)
+        cv = webcam.cross_validate(X, y)
+        m = webcam.fit(X, y)
+        m["cv"] = cv
+        m["trained"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        webcam.save(m, ROOT / "models" / f"webcam_{pid}.json")
+        print(pid, cv)
+
+
+def cmd_webcam_check(args):
+    from . import webcam
+    for pid, peak in load_peaks().items():
+        mpath = ROOT / "models" / f"webcam_{pid}.json"
+        if not mpath.exists():
+            print("no webcam model yet: run webcam-train")
+            continue
+        m = json.loads(mpath.read_text())
+        rows = read_labels(pid)
+        today = datetime.now(TZ).date().isoformat()
+        for r in rows[-args.days:]:
+            if r.get("webcam_label") or not r["webcam"].startswith("https://") or r["date"] > today:
+                continue
+            jpg = webcam.fetch(r["date"], r["webcam"])
+            if not jpg:
+                continue
+            p = webcam.predict(m, webcam.features(jpg))[0]
+            r["webcam_label"] = webcam.CLASSES[int(p.argmax())]
+            r["webcam_p_above"] = round(float(p[webcam.CLASSES.index("above_fog")]), 2)
+            r["webcam_conf"] = round(float(p.max()), 2)
+            print(pid, r["date"], r["webcam_label"], r["webcam_p_above"])
+        write_labels(pid, rows)
+
+
 def append_csv(path, row: dict):
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
@@ -148,7 +239,7 @@ def append_csv(path, row: dict):
 
 
 def cmd_label(args):
-    periods = ["recent"] + (["historical_2010-2019", "historical_2020-2029"] if args.history else [])
+    periods = ["recent", "now"] + (["historical_2010-2019", "historical_2020-2029"] if args.history else [])
     for pid, peak in load_peaks().items():
         def fetch(abbr):
             rows = []
@@ -163,21 +254,17 @@ def cmd_label(args):
         if path.exists():
             with path.open() as fh:
                 old = {r["date"]: r for r in csv.DictReader(fh)}
-        merged = {**old, **new}
+        merged = {d: {**old.get(d, {}), **new.get(d, {})} for d in set(old) | set(new)}
         manual = {}
         mpath = DATA / f"manual_labels_{pid}.csv"
         if mpath.exists():
             with mpath.open() as fh:
                 manual = {r["date"]: r["manual_label"] for r in csv.DictReader(fh) if r.get("date")}
         for d, r in merged.items():
-            r.setdefault("webcam", webcam_url(peak, date.fromisoformat(d)))
-            r["manual_label"] = manual.get(d, old.get(d, {}).get("manual_label", ""))
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w", newline="") as fh:
-            w = csv.DictWriter(fh, lineterminator="\n", fieldnames=["date", "summit_sun", "lowland_sun", "label", "manual_label", "webcam"])
-            w.writeheader()
-            for d in sorted(merged):
-                w.writerow({k: merged[d].get(k) for k in w.fieldnames})
+            if not r.get("webcam"):
+                r["webcam"] = webcam_url(peak, date.fromisoformat(d))
+            r["manual_label"] = manual.get(d, r.get("manual_label", ""))
+        write_labels(pid, list(merged.values()))
         counts = {}
         for r in merged.values():
             counts[r["label"]] = counts.get(r["label"], 0) + 1
@@ -190,6 +277,8 @@ def main():
     p = sub.add_parser("forecast"); p.set_defaults(func=cmd_forecast)
     p = sub.add_parser("label"); p.add_argument("--history", action="store_true"); p.set_defaults(func=cmd_label)
     p = sub.add_parser("train"); p.set_defaults(func=cmd_train)
+    p = sub.add_parser("webcam-train"); p.set_defaults(func=cmd_webcam_train)
+    p = sub.add_parser("webcam-check"); p.add_argument("--days", type=int, default=7); p.set_defaults(func=cmd_webcam_check)
     args = ap.parse_args()
     args.func(args)
 

@@ -74,3 +74,25 @@ def test_model_learns_simple_rule():
     assert model.predict(m, {**X[0], "klo_rh": 99}) > 0.8
     assert model.predict(m, {**X[0], "klo_rh": 61}) < 0.2
     assert model.cross_validate(X, y)["auc"] > 0.9
+
+
+def test_webcam_classifier_separates_bright_and_grey():
+    import io
+    import numpy as np
+    from PIL import Image
+    from cloudfreetop import webcam
+
+    def jpg(top, bottom):
+        a = np.zeros((150, 635, 3), np.uint8)
+        a[:75], a[75:] = top, bottom
+        b = io.BytesIO(); Image.fromarray(a).save(b, "JPEG"); return b.getvalue()
+
+    rng = np.random.default_rng(1)
+    X, y = [], []
+    for i in range(40):
+        n = int(rng.integers(0, 20))
+        X.append(webcam.features(jpg((90 + n, 150 + n, 230), (240, 240, 240)))); y.append(0)   # blue sky over white sea
+        X.append(webcam.features(jpg((200 + n, 200 + n, 200 + n), (200, 200, 200)))); y.append(2)  # grey everywhere
+    m = webcam.fit(np.array(X), np.array(y))
+    p = webcam.predict(m, webcam.features(jpg((100, 160, 230), (240, 240, 240))))[0]
+    assert webcam.CLASSES[int(p.argmax())] == "above_fog"

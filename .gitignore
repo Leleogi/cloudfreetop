@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 data/webcam/
 site/data/labels_*.csv
+data/webcam_cache/
+site/data/forecasts_*.csv

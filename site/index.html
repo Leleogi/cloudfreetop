@@ -48,8 +48,9 @@
   </div>
 
   <div class="card">
-    <div class="muted">Die letzten Morgen (gemessen: Sonnenschein auf dem Uetliberg vs. Kloten/Affoltern)</div>
-    <table><thead><tr><th>Datum</th><th>Gipfel Sonne</th><th>Tal Sonne</th><th>Ergebnis</th><th>Webcam</th></tr></thead>
+    <div class="muted">Die letzten Morgen: Prognose vom Vorabend vs. was passiert ist.
+    „Ergebnis“ = dein Label, sonst die Webcam-KI (wenn sicher), sonst der Sonnensensor.</div>
+    <table><thead><tr><th>Datum</th><th>Prognose</th><th>Webcam-KI</th><th>Sonne Gipfel</th><th>Ergebnis</th><th>Treffer</th><th>Bild</th></tr></thead>
     <tbody id="hist"></tbody></table>
   </div>
 
@@ -78,17 +79,24 @@ fetch("data/uetliberg.json").then(r => r.json()).then(d => {
   set("top", d.fog_top_m == null ? "–" : `${d.fog_top_m} m (Gipfel ${d.summit_m} m)`);
 }).catch(() => set("issued", "Noch keine Prognose verfügbar."));
 
-fetch("data/labels_uetliberg.csv").then(r => r.text()).then(txt => {
-  const [head, ...lines] = txt.trim().split(/\r?\n/);
-  const cols = head.split(",");
-  const rows = lines.map(l => Object.fromEntries(l.split(",").map((v, i) => [cols[i], v]))).slice(-14).reverse();
+const parseCsv = txt => { const [head, ...lines] = txt.trim().split(/\r?\n/); const cols = head.split(",");
+  return lines.map(l => Object.fromEntries(l.split(",").map((v, i) => [cols[i], v]))); };
+Promise.all([
+  fetch("data/labels_uetliberg.csv").then(r => r.text()).then(parseCsv),
+  fetch("data/forecasts_uetliberg.csv").then(r => r.ok ? r.text() : "").then(t => t ? parseCsv(t) : []).catch(() => []),
+]).then(([labels, fcs]) => {
+  const fc = {}; for (const f of fcs) if (f.p_above_fog !== "") fc[f.date] = +f.p_above_fog;  // last forecast per day wins
   const tb = document.getElementById("hist");
-  for (const r of rows) {
+  for (const r of labels.slice(-14).reverse()) {
+    const conf = r.webcam_conf === "" || r.webcam_conf == null ? 0 : +r.webcam_conf;
+    const label = r.manual_label || (r.webcam_label && conf >= 0.8 ? r.webcam_label : r.label);
+    const p = fc[r.date];
+    let hit = "";
+    if (p != null && !["unclear", "mixed", "unknown"].includes(label)) hit = ((p >= 0.5) === (label === "above_fog")) ? "✓" : "✗";
+    const cells = [[r.date], [p == null ? "–" : pct(p)], [r.webcam_label ? (NAMES[r.webcam_label] || r.webcam_label) : "–", r.webcam_label],
+                   [pct(+r.summit_sun)], [NAMES[label] || label, label], [hit]];
     const tr = document.createElement("tr");
-    const label = r.manual_label || r.label;
-    for (const [txt, cls] of [[r.date], [pct(+r.summit_sun)], [pct(r.lowland_sun === "" ? null : +r.lowland_sun)], [NAMES[label] || label, label]]) {
-      const td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; tr.appendChild(td);
-    }
+    for (const [txt, cls] of cells) { const td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; tr.appendChild(td); }
     const td = document.createElement("td");
     if (r.webcam && r.webcam.startsWith("https://")) { const a = document.createElement("a"); a.href = r.webcam; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Bild"; td.appendChild(a); }
     tr.appendChild(td); tb.appendChild(tr);
