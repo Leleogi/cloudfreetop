@@ -1,0 +1,41 @@
+name: weekly-reminder
+
+# Every Sunday 18:00 Zurich (winter): open an issue assigned to Leo so the GitHub app
+# sends a push notification. It lists the past week's mornings with the webcam model's guess.
+on:
+  schedule:
+    - cron: "0 17 * * 0"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the reminder text
+        run: |
+          python - <<'PY' > body.md
+          import csv, datetime as dt
+          rows = list(csv.DictReader(open("data/labels_uetliberg.csv")))
+          since = (dt.date.today() - dt.timedelta(days=7)).isoformat()
+          names = {"above_fog": "über dem Nebel", "in_cloud": "im Nebel", "overcast_high": "bewölkt (hoch)",
+                   "clear_everywhere": "klar", "mixed": "gemischt"}
+          print("Zeit für den Wochen-Check der Labels: https://leleogi.github.io/cloudfreetop/review.html\n")
+          print("| Datum | Webcam-KI | sicher | Sonnensensor | dein Label |\n|---|---|---|---|---|")
+          for r in rows:
+              if r["date"] >= since:
+                  print(f"| {r['date']} | {names.get(r.get('webcam_label',''), '–')} | {r.get('webcam_conf') or '–'} "
+                        f"| {names.get(r['label'], r['label'])} | {names.get(r.get('manual_label',''), '–')} |")
+          print("\nKorrekturen exportieren und mir schicken (oder als data/manual_labels_uetliberg.csv hochladen). "
+                "Dieses Issue einfach schliessen, wenn erledigt.")
+          PY
+      - name: Open the issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Wochen-Check Labels $(date +%Y-%m-%d)" \
+            --body-file body.md --assignee Leleogi

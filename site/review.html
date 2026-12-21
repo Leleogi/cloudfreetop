@@ -84,7 +84,8 @@ $("export").addEventListener("click", () => {
 fetch("data/labels_uetliberg.csv").then(r => r.text()).then(txt => {
   const [head, ...lines] = txt.trim().split(/\r?\n/); const cols = head.split(",");
   rows = lines.map(l => Object.fromEntries(l.split(",").map((v, k) => [cols[k], v])))
-    .filter(r => r.date >= "2024-12-01" && [10, 11, 12, 1, 2, 3].includes(+r.date.slice(5, 7)) && r.webcam.startsWith("https://"));
+    .filter(r => r.date >= "2024-12-01" && [10, 11, 12, 1, 2, 3].includes(+r.date.slice(5, 7)) && r.webcam.startsWith("https://"))
+    .map(r => ({ ...r, label: r.webcam_label || r.label }));  // newer days: show the webcam model's guess
   renderTabs(); render();
 });
 </script>
