@@ -54,3 +54,9 @@ def test_fog_top():
                        "relative_humidity_925hPa": [70], "cloud_cover_925hPa": [0], "geopotential_height_925hPa": [770],
                        "relative_humidity_900hPa": [40], "cloud_cover_900hPa": [0], "geopotential_height_900hPa": [990]}}
     assert predict.fog_top_m(prof, datetime(2026, 12, 22, 7, tzinfo=timezone.utc)) == 550
+
+
+def test_combine_models_disagree():
+    probs = {"p_valley_fog": 0.98, "p_summit_clear": 0.01, "p_above_fog": 0.01}
+    out = predict.combine_with_fog_top(probs, 461, 870)
+    assert out["p_above_fog"] < 0.35 and out["fog_top_m"] == 461

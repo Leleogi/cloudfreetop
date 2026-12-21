@@ -55,7 +55,7 @@ fetch("data/uetliberg.json").then(r => r.json()).then(d => {
   set("issued", `Prognose erstellt ${d.issued_utc} (UTC)`);
   set("p", pct(d.p_above_fog));
   document.getElementById("pbar").style.width = Math.round(d.p_above_fog * 100) + "%";
-  set("sunrise", d.sunrise_local + " Uhr");
+  set("sunrise", "ca. " + d.sunrise_local + " Uhr");
   set("pvalley", pct(d.p_valley_fog));
   set("psummit", pct(d.p_summit_clear));
   set("top", d.fog_top_m == null ? "–" : `${d.fog_top_m} m (Gipfel ${d.summit_m} m)`);

@@ -77,5 +77,7 @@ def combine_with_fog_top(probs: dict, top: float | None, summit_m: float) -> dic
         return {**probs, "fog_top_m": None}
     margin = summit_m - top  # positive: summit above the fog top
     p_top = _sig(margin / 60)
-    p = 0.5 * probs["p_above_fog"] + 0.5 * p_top * probs["p_valley_fog"]
+    # ICON-CH2 (MeteoSwiss, finer terrain) gets more weight than the coarse ICON-D2 levels.
+    # Uncalibrated guess: step 4 replaces these weights with ones fitted on the label history.
+    p = probs["p_valley_fog"] * (0.7 * probs["p_summit_clear"] + 0.3 * p_top)
     return {**probs, "fog_top_m": round(top), "p_above_fog": round(p, 2)}
