@@ -4,8 +4,8 @@
   "summit_m": 870,
   "date": "2026-12-26",
   "sunrise_local": "08:04",
-  "issued_utc": "2026-12-25T17:33Z",
-  "p_above_fog": 0.1,
+  "issued_utc": "2026-12-25T22:59Z",
+  "p_above_fog": 0.11,
   "p_sun_top": 0.38,
   "station_model": {
     "trained": "2026-12-21",
@@ -25,12 +25,12 @@
       }
     },
     "features": {
-      "lae_rh": 93.8,
-      "klo_rh": 83.1,
+      "lae_rh": 93.7,
+      "klo_rh": 83.9,
       "inversion_k": -2.2,
-      "klo_qff": 1032.8,
-      "klo_wind": 0.8,
-      "lae_wind": 5.0,
+      "klo_qff": 1033.0,
+      "klo_wind": 0.7,
+      "lae_wind": 4.9,
       "klo_sun_min": 28.0,
       "city_inv_k": null,
       "heub_rh": null
@@ -41,15 +41,27 @@
   "nwp_p_above_fog": 0.0,
   "fog_top_m": null,
   "nwp_features": {
-    "summit_temperature_2m": 2.2,
+    "summit_temperature_2m": 2.7,
     "summit_relative_humidity_2m": 100.0,
     "summit_cloud_cover_low": 100.0,
     "summit_cloud_cover": 100.0,
-    "valley_temperature_2m": 5.5,
-    "valley_relative_humidity_2m": 99.3,
+    "valley_temperature_2m": 5.9,
+    "valley_relative_humidity_2m": 99.0,
     "valley_cloud_cover_low": 100.0,
     "valley_cloud_cover": 100.0,
-    "inversion_k": -0.3
+    "inversion_k": -0.2
   },
-  "webcam": "https://uetliberg.roundshot.com/"
+  "webcam": "https://uetliberg.roundshot.com/",
+  "icon": {
+    "date": "2026-12-26",
+    "run_utc": "2026-12-25T18:00:00Z",
+    "valid_utc": "2026-12-26T07:00Z",
+    "members": "11",
+    "p_above_fog": 0.73,
+    "p_valley_fog": 1.0,
+    "p_summit_cloud": 0.18,
+    "fog_top_median_m": 794.0,
+    "fog_top_min_m": 533.0,
+    "fog_top_max_m": 915.0
+  }
 }
