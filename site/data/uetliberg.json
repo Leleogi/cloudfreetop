@@ -4,7 +4,7 @@
   "summit_m": 870,
   "date": "2026-12-27",
   "sunrise_local": "08:05",
-  "issued_utc": "2026-12-26T21:52Z",
+  "issued_utc": "2026-12-26T22:17Z",
   "p_above_fog": 0.19,
   "p_sun_top": 0.27,
   "station_model": {
@@ -39,7 +39,7 @@
   "nwp_p_valley_fog": 0.68,
   "nwp_p_summit_clear": 0.01,
   "nwp_p_above_fog": 0.0,
-  "fog_top_m": 1518,
+  "fog_top_m": 1520,
   "nwp_features": {
     "summit_temperature_2m": 2.2,
     "summit_relative_humidity_2m": 96.3,
