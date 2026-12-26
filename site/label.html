@@ -25,7 +25,7 @@
   <p class="muted" id="uetli-help">Zeigt das Uto-Kulm-Webcam-Bild ca. 1 h nach Sonnenaufgang. Tasten: <b>1</b> über dem Nebel, <b>2</b> im Nebel/bewölkt,
   <b>3</b> überall klar, <b>4</b> unklar, <b>5</b> bewölkt (hoch), <b>←/→</b> blättern. Labels bleiben im Browser gespeichert; „Export“ lädt eine CSV,
   die als <code>data/manual_labels_uetliberg.csv</code> ins Repo kommt.</p>
-  <details class="muted" open><summary>Definitionen (Bild ca. 1 h nach Sonnenaufgang)</summary>
+  <details class="muted" open id="uetli-defs"><summary>Definitionen (Bild ca. 1 h nach Sonnenaufgang)</summary>
   <b>über Nebel</b>: Gipfel in der Sonne / klarer Luft, darunter geschlossene Nebel- oder Hochnebeldecke. ·
   <b>im Nebel</b>: Gipfel steckt im Nebel / in den Wolken, keine Sicht. ·
   <b>bewölkt (hoch)</b>: Gipfel frei mit Fernsicht, aber eine Wolkendecke deutlich darüber verdeckt die Sonne (mit oder ohne Nebel unten). ·
@@ -60,6 +60,8 @@ const bergfex = (d, t) => `https://vcdn.bergfex.at/webcams/archive.new/downsized
 if (STLUC) {
   document.getElementById("h1").textContent = "St-Luc: Webcam-Bilder labeln";
   document.getElementById("stluc-help").hidden = false;
+  document.getElementById("uetli-help").hidden = true;
+  document.getElementById("uetli-defs").hidden = true;
   document.getElementById("img2").hidden = false;
   const sel = document.getElementById("filter");
   sel.innerHTML = '<option value="winter">Okt–Mär (bergfex-Archiv)</option><option value="all">alle Tage im Archiv</option><option value="todo">nur automatisch unklare Tage</option>';
