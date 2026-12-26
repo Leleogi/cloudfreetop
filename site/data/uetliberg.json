@@ -4,14 +4,42 @@
   "summit_m": 870,
   "date": "2026-12-27",
   "sunrise_local": "08:05",
-  "issued_utc": "2026-12-26T16:48Z",
-  "p_above_fog": null,
-  "p_sun_top": null,
-  "station_model": null,
+  "issued_utc": "2026-12-26T20:49Z",
+  "p_above_fog": 0.19,
+  "p_sun_top": 0.27,
+  "station_model": {
+    "trained": "2026-12-26",
+    "n": 357,
+    "cv": {
+      "above_fog": {
+        "brier": 0.094,
+        "brier_climatology": 0.124,
+        "auc": 0.824,
+        "base_rate": 0.146
+      },
+      "sun_top": {
+        "brier": 0.183,
+        "brier_climatology": 0.205,
+        "auc": 0.717,
+        "base_rate": 0.289
+      }
+    },
+    "features": {
+      "high_rh": 96.9,
+      "low_rh": 94.0,
+      "inversion_k": -2.4,
+      "low_qff": 1028.7,
+      "low_wind": 2.7,
+      "high_wind": 3.8,
+      "low_sun_min": 245.0,
+      "city_inv_k": null,
+      "heub_rh": null
+    }
+  },
   "nwp_p_valley_fog": 0.57,
   "nwp_p_summit_clear": 0.01,
-  "nwp_p_above_fog": 0.01,
-  "fog_top_m": null,
+  "nwp_p_above_fog": 0.0,
+  "fog_top_m": 1518,
   "nwp_features": {
     "summit_temperature_2m": 2.3,
     "summit_relative_humidity_2m": 96.7,
