@@ -18,8 +18,13 @@ WINDOW_END_MIN = 150
 SUNNY, DULL = 0.5, 0.15
 
 
-def sunshine_fraction(rows: list[dict], lat: float, lon: float, elev: float) -> dict[date, float]:
-    """Fraction of possible sunshine in the morning window, per day (10-min rows with sre000z0)."""
+def sunshine_fraction(rows: list[dict], lat: float, lon: float, elev: float,
+                      fixed_utc: tuple[int, int] | None = None) -> dict[date, float]:
+    """Fraction of possible sunshine in the morning window, per day (10-min rows with sre000z0).
+
+    Default window: 30-150 min after (flat-horizon) sunrise. In deep valleys the mountains shade the
+    lowland sensors until late morning, so a peak can set a fixed UTC window instead (e.g. 10-12 UTC in Valais).
+    """
     tot, n = defaultdict(float), defaultdict(int)
     sr_cache = {}
     for r in rows:
@@ -27,11 +32,15 @@ def sunshine_fraction(rows: list[dict], lat: float, lon: float, elev: float) -> 
         if v is None:
             continue
         d = r["time"].date()
-        if d not in sr_cache:
-            sr_cache[d] = sunrise(d, lat, lon, elev)
-        start = sr_cache[d] + timedelta(minutes=WINDOW_START_MIN)
-        end = sr_cache[d] + timedelta(minutes=WINDOW_END_MIN)
-        if start <= r["time"] < end:
+        if fixed_utc:
+            ok = fixed_utc[0] <= r["time"].hour < fixed_utc[1]
+        else:
+            if d not in sr_cache:
+                sr_cache[d] = sunrise(d, lat, lon, elev)
+            start = sr_cache[d] + timedelta(minutes=WINDOW_START_MIN)
+            end = sr_cache[d] + timedelta(minutes=WINDOW_END_MIN)
+            ok = start <= r["time"] < end
+        if ok:
             tot[d] += v
             n[d] += 1
     return {d: tot[d] / (n[d] * 10) for d in tot if n[d] >= 9}
@@ -51,8 +60,9 @@ def classify(summit: float | None, lowland: float | None) -> str:
 
 def label_days(summit_rows, lowland_rows_by_station, peak) -> list[dict]:
     lat, lon, elev = peak["lat"], peak["lon"], peak["summit_m"]
-    s = sunshine_fraction(summit_rows, lat, lon, elev)
-    lows = [sunshine_fraction(rows, lat, lon, 450) for rows in lowland_rows_by_station.values()]
+    win = tuple(peak["label_window_utc"]) if peak.get("label_window_utc") else None
+    s = sunshine_fraction(summit_rows, lat, lon, elev, win)
+    lows = [sunshine_fraction(rows, lat, lon, 450, win) for rows in lowland_rows_by_station.values()]
     out = []
     for d in sorted(s):
         vals = [l[d] for l in lows if d in l]

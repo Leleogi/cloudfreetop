@@ -1,17 +1,22 @@
 """Tiny logistic regression (pure Python, no dependencies) on evening station observations.
 
-Features are measured the evening before (16-18 UTC) at MeteoSwiss stations:
-Lägern (845 m, about summit height) and Kloten (426 m, the lowland).
+Features are measured the evening before (16-18 UTC) at two MeteoSwiss stations per peak: one at
+about summit height ("high", e.g. Lägern 845 m) and one in the lowland below ("low", e.g. Kloten 426 m).
 """
 import math
 from datetime import date, datetime, timedelta, timezone
 
-FEATURES = ["lae_rh", "klo_rh", "inversion_k", "klo_qff", "klo_wind", "lae_wind", "klo_sun_min",
-            "city_inv_k", "heub_rh"]  # last two: City of Zurich stations, early afternoon
+BASE_FEATURES = ["high_rh", "low_rh", "inversion_k", "low_qff", "low_wind", "high_wind", "low_sun_min"]
+CITY_FEATURES = ["city_inv_k", "heub_rh"]  # City of Zurich stations, early afternoon (Uetliberg only)
+FEATURES = BASE_FEATURES + CITY_FEATURES
 
 
-def evening_features(lae: dict, klo: dict, day: date, city: dict | None = None) -> dict | None:
-    """Features for the morning of `day`, from the evening before. lae/klo: {utc datetime: row}."""
+def features_for(peak: dict) -> list[str]:
+    return BASE_FEATURES + (CITY_FEATURES if peak.get("city_zurich") else [])
+
+
+def evening_features(high: dict, low: dict, day: date, city: dict | None = None) -> dict | None:
+    """Features for the morning of `day`, from the evening before. high/low: {utc datetime: row}."""
     ev = day - timedelta(days=1)
     t0 = datetime(ev.year, ev.month, ev.day, 16, tzinfo=timezone.utc)
     ts = [t0 + timedelta(minutes=10 * i) for i in range(13)]
@@ -21,15 +26,15 @@ def evening_features(lae: dict, klo: dict, day: date, city: dict | None = None) 
         return sum(v) / len(v) if len(v) >= 6 else None
 
     f = {
-        "lae_rh": mean(lae, "ure200s0"),
-        "klo_rh": mean(klo, "ure200s0"),
+        "high_rh": mean(high, "ure200s0"),
+        "low_rh": mean(low, "ure200s0"),
         "inversion_k": None,
-        "klo_qff": mean(klo, "pp0qffs0"),
-        "klo_wind": mean(klo, "fkl010z0"),
-        "lae_wind": mean(lae, "fkl010z0"),
-        "klo_sun_min": _day_sum(klo, ev, "sre000z0"),
+        "low_qff": mean(low, "pp0qffs0"),
+        "low_wind": mean(low, "fkl010z0"),
+        "high_wind": mean(high, "fkl010z0"),
+        "low_sun_min": _day_sum(low, ev, "sre000z0"),
     }
-    lt, kt = mean(lae, "tre200s0"), mean(klo, "tre200s0")
+    lt, kt = mean(high, "tre200s0"), mean(low, "tre200s0")
     if lt is not None and kt is not None:
         f["inversion_k"] = lt - kt
     if any(v is None for v in f.values()):
@@ -59,12 +64,14 @@ def _sig(z):
     return 1 / (1 + math.exp(-max(-30, min(30, z))))
 
 
-def fit(X: list[dict], y: list[int], l2: float = 1.0, steps: int = 800, lr: float = 0.3) -> dict:
+def fit(X: list[dict], y: list[int], l2: float = 1.0, steps: int = 800, lr: float = 0.3,
+        features: list[str] | None = None) -> dict:
+    feats = features or BASE_FEATURES
     n = len(X)
-    mu = {k: sum(x[k] for x in X) / n for k in FEATURES}
-    sd = {k: (sum((x[k] - mu[k]) ** 2 for x in X) / n) ** 0.5 or 1.0 for k in FEATURES}
-    Z = [[(x[k] - mu[k]) / sd[k] for k in FEATURES] for x in X]
-    w, b = [0.0] * len(FEATURES), 0.0
+    mu = {k: sum(x[k] for x in X) / n for k in feats}
+    sd = {k: (sum((x[k] - mu[k]) ** 2 for x in X) / n) ** 0.5 or 1.0 for k in feats}
+    Z = [[(x[k] - mu[k]) / sd[k] for k in feats] for x in X]
+    w, b = [0.0] * len(feats), 0.0
     for _ in range(steps):
         gw, gb = [l2 * wi / n for wi in w], 0.0
         for z, t in zip(Z, y):
@@ -74,7 +81,7 @@ def fit(X: list[dict], y: list[int], l2: float = 1.0, steps: int = 800, lr: floa
                 gw[j] += e * zj / n
         w = [wi - lr * g for wi, g in zip(w, gw)]
         b -= lr * gb
-    return {"features": FEATURES, "mu": mu, "sd": sd, "w": dict(zip(FEATURES, w)), "b": b}
+    return {"features": feats, "mu": mu, "sd": sd, "w": dict(zip(feats, w)), "b": b}
 
 
 def predict(m: dict, x: dict) -> float:
@@ -83,13 +90,13 @@ def predict(m: dict, x: dict) -> float:
                              for k in m["features"]))
 
 
-def cross_validate(X: list[dict], y: list[int], k: int = 5) -> dict:
+def cross_validate(X: list[dict], y: list[int], k: int = 5, features: list[str] | None = None) -> dict:
     """k-fold CV: Brier score vs. climatology and ranking quality (AUC)."""
     idx = list(range(len(X)))
     P = [0.0] * len(X)
     for f in range(k):
         test = set(idx[f::k])
-        m = fit([X[i] for i in idx if i not in test], [y[i] for i in idx if i not in test])
+        m = fit([X[i] for i in idx if i not in test], [y[i] for i in idx if i not in test], features=features)
         for i in test:
             P[i] = predict(m, X[i])
     base = sum(y) / len(y)

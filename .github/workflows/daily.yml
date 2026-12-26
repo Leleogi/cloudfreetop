@@ -58,7 +58,7 @@ jobs:
           git diff --cached --quiet || git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase && git push
       - name: Build site
-        run: cp data/labels_*.csv data/forecasts_*.csv site/data/
+        run: cp data/labels_*.csv data/forecasts_*.csv config/peaks.json site/data/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

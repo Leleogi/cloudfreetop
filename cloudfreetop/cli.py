@@ -26,8 +26,8 @@ def load_peaks() -> dict:
 
 
 def webcam_url(peak: dict, day: date, size: str = "quarter") -> str | None:
-    cam = peak.get("webcam")
-    if not cam:
+    cam = peak.get("webcam") or {}
+    if not cam.get("image_template"):
         return None
     t = (sunrise(day, peak["lat"], peak["lon"], peak["summit_m"]) + timedelta(minutes=60)).astimezone(TZ)
     t = t.replace(minute=t.minute - t.minute % 10, second=0)
@@ -101,11 +101,12 @@ def station_probs(pid: str, peak: dict, target: date) -> dict:
     except Exception as e:
         print(f"station data unavailable: {e}")
         return out
-    try:
-        city = zurich.fetch_year(target.year if target.month > 1 or target.day > 1 else target.year - 1)
-    except Exception as e:
-        print(f"city data unavailable: {e}")
-        city = None
+    city = None
+    if peak.get("city_zurich"):
+        try:
+            city = zurich.fetch_year(target.year if target.month > 1 or target.day > 1 else target.year - 1)
+        except Exception as e:
+            print(f"city data unavailable: {e}")
     x = model.evening_features(hi, lo, target, city)
     if x is None:
         print("station features incomplete (run after 18 UTC)")
@@ -116,20 +117,32 @@ def station_probs(pid: str, peak: dict, target: date) -> dict:
                               "features": {k: None if v is None else round(v, 1) for k, v in x.items()}}}
 
 
-TRUSTED_FROM = "2024-12-01"   # Leo reviewed every winter morning from here on (webcam archive start) ...
-REVIEWED_UNTIL = "2026-12-20"  # ... until here. Later days need a manual or a confident webcam label.
+# Per peak in config/peaks.json:
+#   trusted_from:   labels from this date on are used for training
+#   reviewed_until: up to here every label was checked by a person (or, for sensor-only peaks, "9999":
+#                   the sunshine-sensor label is taken as truth). Later days need a manual or confident webcam label.
 
 
-def trusted_label(r: dict) -> str | None:
+def trusted_label(r: dict, peak: dict) -> str | None:
     d = r["date"]
-    if d < TRUSTED_FROM or int(d[5:7]) not in (10, 11, 12, 1, 2, 3):
+    if d < peak["trusted_from"] or int(d[5:7]) not in (10, 11, 12, 1, 2, 3):
         return None
-    if d <= REVIEWED_UNTIL:
+    if d <= peak["reviewed_until"]:
         return r["manual_label"] or r["label"]
     if r.get("manual_label"):
         return r["manual_label"]
     conf = r.get("webcam_conf")
     return r["webcam_label"] if r.get("webcam_label") and conf and float(conf) >= 0.8 else None
+
+
+def history_periods(since: str) -> list[str]:
+    """MeteoSwiss station files needed to cover `since` until today."""
+    periods = ["recent"]
+    if since[:4] < "2026":
+        periods.insert(0, "historical_2020-2029")
+    if since[:4] < "2020":
+        periods.insert(0, "historical_2010-2019")
+    return periods
 
 
 def cmd_train(args):
@@ -138,30 +151,32 @@ def cmd_train(args):
         series = {}
         for s in (st["high"], st["low"]):
             rows = []
-            for p in ("historical_2020-2029", "recent"):
+            for p in history_periods(peak["trusted_from"]):
                 rows += meteoswiss.fetch(s, "t", p)
             series[s] = _index(rows)
         city = {}
-        for year in range(int(TRUSTED_FROM[:4]), datetime.now(timezone.utc).year + 1):
-            city.update(zurich.fetch_year(year))
+        if peak.get("city_zurich"):
+            for year in range(int(peak["trusted_from"][:4]), datetime.now(timezone.utc).year + 1):
+                city.update(zurich.fetch_year(year))
+        feats = model.features_for(peak)
         with (DATA / f"labels_{pid}.csv").open() as fh:
             lab = list(csv.DictReader(fh))
         X, y_fog, y_sun = [], [], []
         for r in lab:
             d = r["date"]
-            label = trusted_label(r)
+            label = trusted_label(r, peak)
             if label in (None, "unclear", "mixed", "unknown"):
                 continue
             x = model.evening_features(series[st["high"]], series[st["low"]], date.fromisoformat(d), city)
-            if x is None or any(v is None for v in x.values()):
+            if x is None or any(x.get(k) is None for k in feats):
                 continue
             X.append(x)
             y_fog.append(int(label == "above_fog"))
             y_sun.append(int(float(r["summit_sun"]) >= labels.SUNNY))
         res = {"trained": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "n": len(X), "cv": {}}
         for name, y in (("above_fog", y_fog), ("sun_top", y_sun)):
-            res["cv"][name] = model.cross_validate(X, y)
-            res[name] = model.fit(X, y)
+            res["cv"][name] = model.cross_validate(X, y, features=feats)
+            res[name] = model.fit(X, y, features=feats)
         (ROOT / "models").mkdir(exist_ok=True)
         (ROOT / "models" / f"{pid}.json").write_text(json.dumps(res, indent=1))
         print(pid, res["n"], "days", res["cv"])
@@ -201,11 +216,13 @@ def cmd_webcam_train(args):
     from . import webcam
     import numpy as np
     for pid, peak in load_peaks().items():
+        if not peak.get("webcam", {}).get("image_template"):
+            continue
         X, y = [], []
         for r in read_labels(pid):
-            if r["date"] > REVIEWED_UNTIL and not r["manual_label"]:
+            if r["date"] > peak["reviewed_until"] and not r["manual_label"]:
                 continue  # the webcam model learns only from human-checked images
-            lab = trusted_label(r)
+            lab = trusted_label(r, peak)
             if lab not in webcam.CLASSES or not r["webcam"].startswith("https://"):
                 continue
             jpg = webcam.fetch(r["date"], r["webcam"])
@@ -232,7 +249,7 @@ def cmd_webcam_check(args):
         rows = read_labels(pid)
         today = datetime.now(TZ).date().isoformat()
         for r in rows[-args.days:]:
-            if r.get("webcam_label") or not r["webcam"].startswith("https://") or r["date"] > today:
+            if r.get("webcam_label") or not (r.get("webcam") or "").startswith("https://") or r["date"] > today:
                 continue
             jpg = webcam.fetch(r["date"], r["webcam"])
             if not jpg:
@@ -246,58 +263,59 @@ def cmd_webcam_check(args):
 
 
 def cmd_icon_collect(args):
-    """Download tonight's ICON-CH1-EPS run (cloud cover, all 11 members) and store a one-row summary."""
+    """Download tonight's ICON-CH1-EPS run (cloud cover, all 11 members) once and store a one-row summary per peak."""
     import tempfile
     import numpy as np
     from . import icon
     now = datetime.now(timezone.utc)
     target = (now.astimezone(TZ) + timedelta(days=1)).date() if now.astimezone(TZ).hour >= 12 else now.astimezone(TZ).date()
-    for pid, peak in load_peaks().items():
-        sr = sunrise(target, peak["lat"], peak["lon"], peak["summit_m"])
-        valid = (sr + timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)
-        # newest run that is already published (runs every 3 h, online ~2 h after start)
-        ref = (now - timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
-        ref -= timedelta(hours=ref.hour % 3)
-        for _ in range(4):
-            horizon = int((valid - ref).total_seconds() // 3600)
-            ref_s = ref.strftime("%Y-%m-%dT%H:%M:%SZ")
-            ctrl = icon.search("CLC", ref_s, horizon, False)
-            pert = icon.search("CLC", ref_s, horizon, True)
-            if ctrl and pert and horizon <= 33:
-                break
-            ref -= timedelta(hours=3)
-        else:
-            print("no ICON-CH1 run found")
-            return
-        with tempfile.TemporaryDirectory() as tmp:
-            paths = {}
-            for name, href in (("horizontal", icon.static_href("horizontal_constants_icon-ch1-eps.grib2")),
-                               ("vertical", icon.static_href("vertical_constants_icon-ch1-eps.grib2")),
-                               ("ctrl", ctrl[0]), ("pert", pert[0])):
-                paths[name] = f"{tmp}/{name}.grib2"
-                urllib.request.urlretrieve(href, paths[name])
+    peaks = load_peaks()
+    # one valid time for all peaks: sunrise in Zurich + 30 min, rounded down to the hour (~07 UTC in winter)
+    first = next(iter(peaks.values()))
+    valid = (sunrise(target, first["lat"], first["lon"], first["summit_m"]) + timedelta(minutes=30)) \
+        .replace(minute=0, second=0, microsecond=0)
+    # newest run that is already published (runs every 3 h, online ~2 h after start)
+    ref = (now - timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
+    ref -= timedelta(hours=ref.hour % 3)
+    for _ in range(4):
+        horizon = int((valid - ref).total_seconds() // 3600)
+        ref_s = ref.strftime("%Y-%m-%dT%H:%M:%SZ")
+        ctrl = icon.search("CLC", ref_s, horizon, False)
+        pert = icon.search("CLC", ref_s, horizon, True)
+        if ctrl and pert and horizon <= 33:
+            break
+        ref -= timedelta(hours=3)
+    else:
+        print("no ICON-CH1 run found")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = {}
+        for name, href in (("horizontal", icon.static_href("horizontal_constants_icon-ch1-eps.grib2")),
+                           ("vertical", icon.static_href("vertical_constants_icon-ch1-eps.grib2")),
+                           ("ctrl", ctrl[0]), ("pert", pert[0])):
+            paths[name] = f"{tmp}/{name}.grib2"
+            urllib.request.urlretrieve(href, paths[name])
+        for pid, peak in peaks.items():
+            ic = peak.get("icon", {})
             v = peak["valley"]
-            keep, full, ground, low, s = icon.grid(paths["horizontal"], paths["vertical"], v["lat"], v["lon"],
-                                                   peak["lat"], peak["lon"])
+            keep, full, ground, low, s = icon.grid(paths["horizontal"], paths["vertical"],
+                                                   ic.get("lat", v["lat"]), ic.get("lon", v["lon"]),
+                                                   peak["lat"], peak["lon"],
+                                                   ic.get("radius_km", icon.RADIUS_KM), ic.get("lowland_m", icon.LOWLAND_M))
             members = {**icon.member_columns(paths["ctrl"], keep), **icon.member_columns(paths["pert"], keep)}
-        res = {m: icon.summarise(c, full, low, s, peak["summit_m"]) for m, c in sorted(members.items())}
-        tops = [r["fog_top_m"] for r in res.values() if r["fog_top_m"] is not None and r["fog_fraction"] >= 0.5]
-        row = {"date": target.isoformat(), "run_utc": ref_s, "valid_utc": valid.strftime("%Y-%m-%dT%H:%MZ"),
-               "members": len(res), "p_above_fog": round(sum(r["above_fog"] for r in res.values()) / len(res), 2),
-               "p_valley_fog": round(sum(r["fog_fraction"] >= 0.5 for r in res.values()) / len(res), 2),
-               "p_summit_cloud": round(sum(r["summit_clc"] >= icon.CLOUD for r in res.values()) / len(res), 2),
-               "fog_top_median_m": None if not tops else round(float(np.median(tops))),
-               "fog_top_min_m": None if not tops else round(min(tops)),
-               "fog_top_max_m": None if not tops else round(max(tops)),
-               "per_member": json.dumps({m: r["fog_top_m"] if r["fog_fraction"] >= 0.5 else None for m, r in res.items()})}
-        append_csv(DATA / f"icon_{pid}.csv", row)
-        latest = SITE / "data" / f"{pid}.json"
-        if latest.exists():
-            d = json.loads(latest.read_text())
-            if d.get("date") == row["date"]:
-                d["icon"] = {k: row[k] for k in row if k != "per_member"}
-                latest.write_text(json.dumps(d, indent=2))
-        print(json.dumps(row, indent=2))
+            res = {m: icon.summarise(c, full, low, s, peak["summit_m"]) for m, c in sorted(members.items())}
+            tops = [r["fog_top_m"] for r in res.values() if r["fog_top_m"] is not None and r["fog_fraction"] >= 0.5]
+            row = {"date": target.isoformat(), "run_utc": ref_s, "valid_utc": valid.strftime("%Y-%m-%dT%H:%MZ"),
+                   "members": len(res), "p_above_fog": round(sum(r["above_fog"] for r in res.values()) / len(res), 2),
+                   "p_valley_fog": round(sum(r["fog_fraction"] >= 0.5 for r in res.values()) / len(res), 2),
+                   "p_summit_cloud": round(sum(r["summit_clc"] >= icon.CLOUD for r in res.values()) / len(res), 2),
+                   "fog_top_median_m": None if not tops else round(float(np.median(tops))),
+                   "fog_top_min_m": None if not tops else round(min(tops)),
+                   "fog_top_max_m": None if not tops else round(max(tops)),
+                   "per_member": json.dumps({m: r["fog_top_m"] if r["fog_fraction"] >= 0.5 else None
+                                             for m, r in res.items()})}
+            append_csv(DATA / f"icon_{pid}.csv", row)
+            print(pid, json.dumps(row))
 
 
 def append_csv(path, row: dict):

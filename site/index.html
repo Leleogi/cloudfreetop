@@ -16,16 +16,19 @@
   .bar { height:10px; border-radius:5px; background:#2a3846; overflow:hidden; margin-top:6px; }
   .bar > span { display:block; height:100%; background:var(--sun); }
   table { width:100%; border-collapse:collapse; font-size:.9rem; } td, th { padding:4px 6px; text-align:left; border-bottom:1px solid #243140; }
+  .tabs a { display:inline-block; padding:6px 12px; margin:0 6px 12px 0; border-radius:8px; background:#243140; color:var(--fg); text-decoration:none; }
+  .tabs a.on { background:var(--sun); color:#111; }
   .above_fog { color:var(--sun); } .in_cloud { color:var(--fog); } a { color:#8cc4ff; }
 </style>
 </head>
 <body>
 <main>
-  <h1 id="title">Uetliberg: über dem Nebel?</h1>
+  <nav id="peaks" class="tabs"></nav>
+  <h1 id="title">Über dem Nebel?</h1>
   <div class="muted" id="issued">Lade Prognose…</div>
 
   <div class="card">
-    <div class="muted">Chance, dass der Gipfel morgen früh über dem Hochnebel liegt</div>
+    <div class="muted" id="qtext">Chance, dass der Gipfel morgen früh über dem Hochnebel liegt</div>
     <div class="big" id="p">–</div>
     <div class="bar"><span id="pbar" style="width:0"></span></div>
     <div class="row" style="margin-top:16px">
@@ -33,12 +36,11 @@
       <div><div class="muted">Sonne auf dem Gipfel</div><div id="psun">–</div></div>
       <div><div class="muted">Treffsicherheit (Test)</div><div id="skill">–</div></div>
     </div>
-    <p class="muted" style="margin-bottom:0">Basis: Messungen von heute Abend (Lägern 845 m vs. Kloten 426 m: Feuchte, Temperaturumkehr, Wind, Sonne),
-    gelernt aus deinen gelabelten Morgen.</p>
+    <p class="muted" style="margin-bottom:0" id="basis"></p>
   </div>
 
   <div class="card">
-    <div class="muted">Zum Vergleich: MeteoSchweiz ICON-CH1-EPS, 11 Varianten (Ensemble), Wolkenprofil über Zürich – wird gesammelt, noch nicht kalibriert</div>
+    <div class="muted">Zum Vergleich: MeteoSchweiz ICON-CH1-EPS, 11 Varianten (Ensemble), Wolkenprofil über dem Tal – wird gesammelt, noch nicht kalibriert</div>
     <div class="row" style="margin-top:8px">
       <div><div class="muted">über dem Nebel</div><div id="ens">–</div></div>
       <div><div class="muted">Nebel im Tal</div><div id="ensvalley">–</div></div>
@@ -65,7 +67,7 @@
   </div>
 
   <p class="muted">Version 1: einfache Regeln auf MeteoSchweiz ICON-Prognosen (via Open-Meteo), noch nicht kalibriert.
-  Daten: MeteoSchweiz Open Data, Open-Meteo. <a href="review.html">Labels prüfen</a> · <a href="label.html">Webcam-Bilder labeln</a> ·
+  Daten: MeteoSchweiz Open Data, Open-Meteo. <a href="review.html">Labels prüfen (Uetliberg)</a> · <a href="label.html">Webcam-Bilder labeln (Uetliberg)</a> ·
   <a href="https://github.com/Leleogi/cloudfreetop">Code</a></p>
 </main>
 <script>
@@ -73,8 +75,22 @@ const NAMES = { above_fog: "über dem Nebel ☀️", in_cloud: "im Nebel / bewö
 const pct = x => x == null ? "–" : Math.round(x * 100) + " %";
 const set = (id, txt) => { document.getElementById(id).textContent = txt; };
 
-fetch("data/uetliberg.json").then(r => r.json()).then(d => {
-  set("title", `${d.name}: über dem Nebel am ${new Date(d.date).toLocaleDateString("de-CH", {weekday:"long", day:"numeric", month:"long"})}?`);
+const PEAK = new URLSearchParams(location.search).get("peak") || "uetliberg";
+fetch("data/peaks.json").then(r => r.json()).then(peaks => {
+  const nav = document.getElementById("peaks");
+  for (const [id, p] of Object.entries(peaks)) {
+    const a = document.createElement("a"); a.href = "?peak=" + encodeURIComponent(id); a.textContent = p.name;
+    if (id === PEAK) a.className = "on"; nav.appendChild(a);
+  }
+  const p = peaks[PEAK] || {};
+  window.QUESTION = p.question || "über dem Nebel";
+  if (PEAK !== "uetliberg") set("qtext", `Chance auf ein Nebelmeer unter ${p.name} morgen Vormittag (Sonne oben, Talboden im Nebel)`);
+  set("basis", `Basis: Messungen von heute Abend (${p.basis || ""}), gelernt aus ${PEAK === "uetliberg" ? "deinen gelabelten Morgen" : "den Sonnenschein-Sensoren seit 2010"}.`);
+}).finally(loadPeak);
+
+function loadPeak() {
+fetch(`data/${PEAK}.json`).then(r => r.json()).then(d => {
+  set("title", `${d.name}: ${window.QUESTION || "über dem Nebel"} am ${new Date(d.date).toLocaleDateString("de-CH", {weekday:"long", day:"numeric", month:"long"})}?`);
   set("issued", `Prognose erstellt ${new Date(d.issued_utc.replace("Z", ":00Z")).toLocaleString("de-CH")}`);
   const main = d.p_above_fog ?? d.nwp_p_above_fog;
   set("p", pct(main));
@@ -92,12 +108,13 @@ fetch("data/uetliberg.json").then(r => r.json()).then(d => {
   set("psummit", pct(d.nwp_p_summit_clear));
   set("top", d.fog_top_m == null ? "–" : `${d.fog_top_m} m (Gipfel ${d.summit_m} m)`);
 }).catch(() => set("issued", "Noch keine Prognose verfügbar."));
+}
 
 const parseCsv = txt => { const [head, ...lines] = txt.trim().split(/\r?\n/); const cols = head.split(",");
   return lines.map(l => Object.fromEntries(l.split(",").map((v, i) => [cols[i], v]))); };
 Promise.all([
-  fetch("data/labels_uetliberg.csv").then(r => r.text()).then(parseCsv),
-  fetch("data/forecasts_uetliberg.csv").then(r => r.ok ? r.text() : "").then(t => t ? parseCsv(t) : []).catch(() => []),
+  fetch(`data/labels_${PEAK}.csv`).then(r => r.text()).then(parseCsv),
+  fetch(`data/forecasts_${PEAK}.csv`).then(r => r.ok ? r.text() : "").then(t => t ? parseCsv(t) : []).catch(() => []),
 ]).then(([labels, fcs]) => {
   const fc = {}; for (const f of fcs) if (f.p_above_fog !== "") fc[f.date] = +f.p_above_fog;  // last forecast per day wins
   const tb = document.getElementById("hist");

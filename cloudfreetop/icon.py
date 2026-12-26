@@ -3,7 +3,8 @@
 Open data (STAC collection ch.meteoschweiz.ogd-forecasting-icon-ch1), GRIB2, kept online for 24 h only,
 so we collect one small summary row per evening run. 1 control + 10 perturbed members.
 
-For every member we look at all lowland grid cells within RADIUS_KM of Zurich (model ground below 550 m):
+For every member we look at all lowland grid cells within radius_km of the peak's valley centre (model
+ground below lowland_m; defaults 20 km / 550 m for Zurich, see config/peaks.json "icon"):
 a cell is "foggy" if cloud cover >= 50 % starts in its lowest levels; its fog top is the top of that
 cloud layer. The summit is "in cloud" if cloud cover at 871 m above the Uetliberg cell is >= 50 %.
 """
@@ -53,20 +54,21 @@ def read_grib(path: str, short_names=None):
                 eccodes.codes_release(h)
 
 
-def grid(horizontal_path: str, vertical_path: str, lat0: float, lon0: float, summit_lat: float, summit_lon: float):
+def grid(horizontal_path: str, vertical_path: str, lat0: float, lon0: float, summit_lat: float, summit_lon: float,
+         radius_km: float = RADIUS_KM, lowland_m: float = LOWLAND_M):
     """Cells of interest and their full-level heights (bottom -> top)."""
     hz = {sn: v for sn, _, _, v in read_grib(horizontal_path, {"tlat", "tlon"})}
     lat, lon = hz["tlat"], hz["tlon"]
     if np.nanmax(np.abs(lat)) < 2:  # radians
         lat, lon = np.degrees(lat), np.degrees(lon)
     dist = np.hypot((lat - lat0) * 111.2, (lon - lon0) * 111.2 * np.cos(np.radians(lat0)))
-    near = np.where(dist < RADIUS_KM)[0]
+    near = np.where(dist < radius_km)[0]
     summit = int(np.argmin(np.hypot(lat - summit_lat, (lon - summit_lon) * np.cos(np.radians(summit_lat)))))
     keep = np.append(near, summit)
     half = np.array([v[keep] for _, lvl, _, v in sorted(read_grib(vertical_path), key=lambda r: r[1])])  # 81 x n, top->bottom
     full = 0.5 * (half[:-1] + half[1:])[::-1]  # 80 x n, bottom -> top
     ground = half[-1]
-    lowland = np.where(ground[:-1] < LOWLAND_M)[0]
+    lowland = np.where(ground[:-1] < lowland_m)[0]
     return keep, full, ground, lowland, len(keep) - 1
 
 
