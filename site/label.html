@@ -15,8 +15,14 @@
 </head>
 <body>
 <main>
-  <h1>Webcam-Bilder labeln</h1>
-  <p class="muted">Zeigt das Uto-Kulm-Webcam-Bild ca. 1 h nach Sonnenaufgang. Tasten: <b>1</b> über dem Nebel, <b>2</b> im Nebel/bewölkt,
+  <h1 id="h1">Webcam-Bilder labeln</h1>
+  <div id="stluc-help" class="muted" hidden>
+  <p><b>St-Luc (Hôtel Weisshorn, 1650 m)</b>: zwei Bilder pro Morgen (09:00 und 10:00) aus dem bergfex-Archiv, das ca. 180 Tage zurückreicht.
+  Das Rhonetal ist links im Bild hinter dem Hotel zu sehen. Gleiche Tasten wie unten:
+  <b>1</b> Nebelmeer im Tal (St-Luc darüber), <b>2</b> St-Luc im Nebel / in den Wolken, <b>3</b> Tal klar (kein Nebelmeer),
+  <b>4</b> unklar, <b>5</b> bewölkt (hoch, Tal sichtbar aber keine Sonne). „Export“ lädt <code>manual_labels_st-luc.csv</code>.</p>
+  </div>
+  <p class="muted" id="uetli-help">Zeigt das Uto-Kulm-Webcam-Bild ca. 1 h nach Sonnenaufgang. Tasten: <b>1</b> über dem Nebel, <b>2</b> im Nebel/bewölkt,
   <b>3</b> überall klar, <b>4</b> unklar, <b>5</b> bewölkt (hoch), <b>←/→</b> blättern. Labels bleiben im Browser gespeichert; „Export“ lädt eine CSV,
   die als <code>data/manual_labels_uetliberg.csv</code> ins Repo kommt.</p>
   <details class="muted" open><summary>Definitionen (Bild ca. 1 h nach Sonnenaufgang)</summary>
@@ -35,6 +41,7 @@
   <h2 id="day">–</h2>
   <div class="muted" id="auto"></div>
   <img id="img" alt="Webcam-Bild">
+  <img id="img2" alt="Webcam-Bild 10:00" hidden>
   <div>
     <button data-l="above_fog">1 · über dem Nebel</button>
     <button data-l="in_cloud">2 · im Nebel / bewölkt</button>
@@ -46,7 +53,17 @@
   <div class="muted" id="count"></div>
 </main>
 <script>
-const KEY = "cloudfreetop-labels-uetliberg";
+const PEAK = new URLSearchParams(location.search).get("peak") || "uetliberg";
+const STLUC = PEAK === "st-luc";
+const KEY = "cloudfreetop-labels-" + PEAK;
+const bergfex = (d, t) => `https://vcdn.bergfex.at/webcams/archive.new/downsized/0/18920/${d.slice(0,4)}/${d.slice(5,7)}/${d.slice(8)}/18920_${d}_${t}_688d47e0ed941b8b.jpg`;
+if (STLUC) {
+  document.getElementById("h1").textContent = "St-Luc: Webcam-Bilder labeln";
+  document.getElementById("stluc-help").hidden = false;
+  document.getElementById("img2").hidden = false;
+  const sel = document.getElementById("filter");
+  sel.innerHTML = '<option value="winter">Okt–Mär (bergfex-Archiv)</option><option value="all">alle Tage im Archiv</option><option value="todo">nur automatisch unklare Tage</option>';
+}
 const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
 let all = [], list = [], i = 0;
 const $ = id => document.getElementById(id);
@@ -57,12 +74,14 @@ function show() {
   const r = list[i];
   $("day").textContent = `${r.date}  ${saved[r.date] ? "→ " + saved[r.date] : ""}`;
   $("auto").textContent = `automatisch: ${r.label} (Gipfel Sonne ${r.summit_sun}, Tal ${r.lowland_sun})`;
-  $("img").src = r.webcam && r.webcam.startsWith("https://") ? r.webcam : "";
+  if (STLUC) { $("img").src = bergfex(r.date, "0900"); $("img2").src = bergfex(r.date, "1000"); }
+  else $("img").src = r.webcam && r.webcam.startsWith("https://") ? r.webcam : "";
   $("count").textContent = `${i + 1} / ${list.length} · gelabelt: ${Object.keys(saved).length}`;
 }
 function applyFilter() {
   const f = $("filter").value;
-  list = all.filter(r => f === "all" || (f === "winter" ? [10, 11, 12, 1, 2].includes(+r.date.slice(5, 7)) : r.label === "mixed"));
+  const since = new Date(Date.now() - 178 * 864e5).toISOString().slice(0, 10);
+  list = all.filter(r => !STLUC || r.date >= since).filter(r => f === "all" || (f === "winter" ? (STLUC ? [10, 11, 12, 1, 2, 3] : [10, 11, 12, 1, 2]).includes(+r.date.slice(5, 7)) : r.label === "mixed"));
   i = list.findIndex(r => !saved[r.date]); if (i < 0) i = 0; show();
 }
 function setLabel(l) { saved[list[i].date] = l; localStorage.setItem(KEY, JSON.stringify(saved)); i++; show(); }
@@ -78,9 +97,9 @@ document.addEventListener("keydown", e => {
 $("export").addEventListener("click", () => {
   const csv = "date,manual_label\n" + Object.keys(saved).sort().map(d => `${d},${saved[d]}`).join("\n") + "\n";
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  a.download = "manual_labels_uetliberg.csv"; a.click();
+  a.download = `manual_labels_${PEAK}.csv`; a.click();
 });
-fetch("data/labels_uetliberg.csv").then(r => r.text()).then(txt => {
+fetch(`data/labels_${PEAK}.csv`).then(r => r.text()).then(txt => {
   const [head, ...lines] = txt.trim().split(/\r?\n/); const cols = head.split(",");
   all = lines.map(l => Object.fromEntries(l.split(",").map((v, k) => [cols[k], v])));
   applyFilter();
