@@ -4,9 +4,9 @@
   "summit_m": 1650,
   "date": "2026-12-28",
   "sunrise_local": "08:01",
-  "issued_utc": "2026-12-27T17:28Z",
+  "issued_utc": "2026-12-27T22:19Z",
   "p_above_fog": 0.01,
-  "p_sun_top": 0.57,
+  "p_sun_top": 0.56,
   "station_model": {
     "trained": "2026-12-27",
     "n": 2614,
@@ -25,31 +25,28 @@
       }
     },
     "features": {
-      "high_rh": 77.0,
-      "low_rh": 70.4,
-      "inversion_k": -6.1,
-      "low_qff": 1023.5,
-      "low_wind": 3.8,
-      "high_wind": 1.4,
+      "high_rh": 78.7,
+      "low_rh": 69.9,
+      "inversion_k": -6.2,
+      "low_qff": 1023.6,
+      "low_wind": 3.4,
+      "high_wind": 1.3,
       "low_sun_min": 0.0,
       "city_inv_k": null,
       "heub_rh": null
     }
   },
-  "nwp_p_valley_fog": 0.0,
-  "nwp_p_summit_clear": 0.93,
-  "nwp_p_above_fog": 0.0,
-  "fog_top_m": null,
-  "nwp_features": {
-    "summit_temperature_2m": 1.5,
-    "summit_relative_humidity_2m": 65.0,
-    "summit_cloud_cover_low": 97.0,
-    "summit_cloud_cover": 98.3,
-    "valley_temperature_2m": 4.7,
-    "valley_relative_humidity_2m": 76.3,
-    "valley_cloud_cover_low": 45.0,
-    "valley_cloud_cover": 87.7,
-    "inversion_k": 4.1
-  },
-  "webcam": "https://www.bergfex.com/funiluc/webcams/c18920/"
+  "webcam": "https://www.bergfex.com/funiluc/webcams/c18920/",
+  "icon": {
+    "date": "2026-12-28",
+    "run_utc": "2026-12-27T18:00:00Z",
+    "valid_utc": "2026-12-28T07:00Z",
+    "members": "11",
+    "p_above_fog": 0.0,
+    "p_valley_fog": 0.0,
+    "p_summit_cloud": 0.0,
+    "fog_top_median_m": null,
+    "fog_top_min_m": null,
+    "fog_top_max_m": null
+  }
 }
