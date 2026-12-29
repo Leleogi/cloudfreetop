@@ -4,38 +4,10 @@
   "summit_m": 870,
   "date": "2026-12-29",
   "sunrise_local": "08:05",
-  "issued_utc": "2026-12-28T21:25Z",
-  "p_above_fog": 0.02,
-  "p_sun_top": 0.11,
-  "station_model": {
-    "trained": "2026-12-27",
-    "n": 357,
-    "cv": {
-      "above_fog": {
-        "brier": 0.094,
-        "brier_climatology": 0.124,
-        "auc": 0.824,
-        "base_rate": 0.146
-      },
-      "sun_top": {
-        "brier": 0.183,
-        "brier_climatology": 0.205,
-        "auc": 0.717,
-        "base_rate": 0.289
-      }
-    },
-    "features": {
-      "high_rh": 96.6,
-      "low_rh": 80.2,
-      "inversion_k": -3.7,
-      "low_qff": 1023.8,
-      "low_wind": 4.8,
-      "high_wind": 6.9,
-      "low_sun_min": 10.0,
-      "city_inv_k": null,
-      "heub_rh": null
-    }
-  },
+  "issued_utc": "2026-12-29T01:57Z",
+  "p_above_fog": null,
+  "p_sun_top": null,
+  "station_model": null,
   "nwp_p_valley_fog": 0.03,
   "nwp_p_summit_clear": 0.37,
   "nwp_p_above_fog": 0.01,
@@ -51,5 +23,17 @@
     "valley_cloud_cover": 97.3,
     "inversion_k": -0.7
   },
-  "webcam": "https://uetliberg.roundshot.com/"
+  "webcam": "https://uetliberg.roundshot.com/",
+  "icon": {
+    "date": "2026-12-29",
+    "run_utc": "2026-12-28T21:00:00Z",
+    "valid_utc": "2026-12-29T07:00Z",
+    "members": "11",
+    "p_above_fog": 0.0,
+    "p_valley_fog": 0.0,
+    "p_summit_cloud": 0.0,
+    "fog_top_median_m": null,
+    "fog_top_min_m": null,
+    "fog_top_max_m": null
+  }
 }
