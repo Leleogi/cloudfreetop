@@ -17,7 +17,7 @@
 <main>
   <h1 id="h1">Webcam-Bilder labeln</h1>
   <div id="stluc-help" class="muted" hidden>
-  <p><b>St-Luc (Hôtel Weisshorn, 1650 m)</b>: zwei Bilder pro Morgen (09:00 und 10:00) aus dem bergfex-Archiv, das ca. 180 Tage zurückreicht.
+  <p><b>St-Luc (Hôtel Weisshorn, 1650 m)</b>: zwei Bilder pro Morgen (09:00 und 10:00; bei älteren Tagen nur noch 11:00) aus dem bergfex-Archiv, das ca. 180 Tage zurückreicht.
   Das Rhonetal ist links im Bild hinter dem Hotel zu sehen. Gleiche Tasten wie unten:
   <b>1</b> Nebelmeer im Tal (St-Luc darüber), <b>2</b> St-Luc im Nebel / in den Wolken, <b>3</b> Tal klar (kein Nebelmeer),
   <b>4</b> unklar, <b>5</b> bewölkt (hoch, Tal sichtbar aber keine Sonne). „Export“ lädt <code>manual_labels_st-luc.csv</code>.</p>
@@ -76,7 +76,13 @@ function show() {
   const r = list[i];
   $("day").textContent = `${r.date}  ${saved[r.date] ? "→ " + saved[r.date] : ""}`;
   $("auto").textContent = `automatisch: ${r.label} (Gipfel Sonne ${r.summit_sun}, Tal ${r.lowland_sun})`;
-  if (STLUC) { $("img").src = bergfex(r.date, "0900"); $("img2").src = bergfex(r.date, "1000"); }
+  if (STLUC) {
+    // bergfex keeps hourly images for ~7 weeks, after that only 11:00 and 17:00
+    $("img").onerror = () => { $("img").onerror = null; $("img").src = bergfex(r.date, "1100"); };
+    $("img2").onerror = () => { $("img2").onerror = null; $("img2").hidden = true; };
+    $("img2").hidden = false;
+    $("img").src = bergfex(r.date, "0900"); $("img2").src = bergfex(r.date, "1000");
+  }
   else $("img").src = r.webcam && r.webcam.startsWith("https://") ? r.webcam : "";
   $("count").textContent = `${i + 1} / ${list.length} · gelabelt: ${Object.keys(saved).length}`;
 }
