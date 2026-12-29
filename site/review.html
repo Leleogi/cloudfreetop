@@ -14,6 +14,8 @@
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:12px; margin-top:12px; }
   .item { background:#17212c; border-radius:10px; padding:8px; }
   .item.changed { outline:2px solid #f5b942; }
+  .item.todo { outline:3px solid #e5484d; }
+  .fix button.accept { background:#2f9e44; color:#fff; font-weight:600; }
   .item img { width:100%; aspect-ratio:635/150; object-fit:cover; border-radius:6px; background:#0b1118; display:block; }
   .fix button.on { background:#f5b942; color:#111; }
 </style>
@@ -23,7 +25,9 @@
   <h1>Automatische Labels prüfen</h1>
   <p class="muted">Jedes Bild: Uto-Kulm-Webcam ca. 1 h nach Sonnenaufgang (Winter seit Dez 2024; ältere Bilder gibt es im Webcam-Archiv nicht).
   Das automatische Label kommt vom Sonnenschein-Sensor auf dem Uetliberg vs. Kloten/Affoltern.
-  Falls falsch: richtigen Knopf drücken (gelber Rahmen). Korrekturen bleiben im Browser und werden mit „Export“ als CSV geladen –
+  <b>Wöchentlich:</b> Tab „Ungeprüft“ öffnen (rot umrandet). Stimmt der Vorschlag, grünen Knopf „✓ OK“ drücken, sonst den richtigen Knopf –
+  das Bild verschwindet dann aus „Ungeprüft“. Am Schluss „Export CSV“ und mir schicken.
+  Falls ein älteres Label falsch ist: richtigen Knopf drücken (gelber Rahmen). Korrekturen bleiben im Browser und werden mit „Export“ als CSV geladen –
   schick mir die Datei oder lade sie als <code>data/manual_labels_uetliberg.csv</code> ins Repo.</p>
   <details class="muted" open><summary>Definitionen (Bild ca. 1 h nach Sonnenaufgang)</summary>
   <b>über Nebel</b>: Gipfel in der Sonne / klarer Luft, darunter geschlossene Nebel- oder Hochnebeldecke. ·
@@ -39,36 +43,46 @@
 <script>
 const KEY = "cloudfreetop-labels-uetliberg";
 const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-const NAMES = { above_fog: "über dem Nebel", in_cloud: "im Nebel / bewölkt", clear_everywhere: "überall klar", mixed: "gemischt" };
+let REVIEWED_UNTIL = "2026-12-28";  // updated from data/peaks.json
+const NAMES = { unchecked: "Ungeprüft", above_fog: "über dem Nebel", in_cloud: "im Nebel / bewölkt", clear_everywhere: "überall klar", mixed: "gemischt" };
 const OPTS = { above_fog: "über Nebel", in_cloud: "im Nebel", overcast_high: "bewölkt (hoch)", clear_everywhere: "klar", unclear: "unklar" };
-let rows = [], tab = "above_fog";
+let rows = [], tab = "unchecked";
+const isUnchecked = r => r.date > REVIEWED_UNTIL && !r.manual_label && !saved[r.date];
+const inTab = (r, k) => k === "unchecked" ? isUnchecked(r) : (saved[r.date] || r.label) === k;
 const $ = id => document.getElementById(id);
 const thumb = u => u.replace("_quarter.jpg", "_thumbnail.jpg");
 
 function renderTabs() {
   $("tabs").replaceChildren(...Object.keys(NAMES).map(k => {
     const b = document.createElement("button");
-    b.textContent = `${NAMES[k]} (${rows.filter(r => r.label === k).length})`;
+    b.textContent = `${NAMES[k]} (${rows.filter(r => inTab(r, k)).length})`;
     if (k === tab) b.className = "on";
     b.addEventListener("click", () => { tab = k; renderTabs(); render(); });
     return b;
   }));
-  $("n").textContent = `Korrigiert: ${Object.keys(saved).length}`;
+  $("n").textContent = `Geprüft (noch nicht exportiert): ${Object.keys(saved).length}`;
 }
 function render() {
   const g = $("grid"); g.replaceChildren();
-  for (const r of rows.filter(r => r.label === tab).reverse()) {
-    const d = document.createElement("div"); d.className = "item" + (saved[r.date] && saved[r.date] !== r.label ? " changed" : "");
+  const list = rows.filter(r => inTab(r, tab)).reverse();
+  if (tab === "unchecked" && !list.length) { const p = document.createElement("p"); p.textContent = "Alles geprüft – danke! Jetzt „Export CSV“ klicken und mir die Datei schicken."; g.appendChild(p); }
+  for (const r of list) {
+    const d = document.createElement("div"); d.className = "item" + (isUnchecked(r) ? " todo" : "") + (saved[r.date] && saved[r.date] !== r.label ? " changed" : "");
     const a = document.createElement("a"); a.href = r.webcam; a.target = "_blank"; a.rel = "noopener";
     const img = document.createElement("img"); img.loading = "lazy"; img.src = thumb(r.webcam); img.alt = r.date; a.appendChild(img);
     const cap = document.createElement("div"); cap.className = "muted";
     cap.textContent = `${r.date} · Sonne Gipfel ${Math.round(r.summit_sun * 100)} % · Tal ${r.lowland_sun === "" ? "?" : Math.round(r.lowland_sun * 100) + " %"}`;
     const fix = document.createElement("div"); fix.className = "fix";
+    if (isUnchecked(r)) {
+      const ok = document.createElement("button"); ok.className = "accept"; ok.textContent = `✓ OK: ${OPTS[r.label] || r.label}`;
+      ok.addEventListener("click", () => { saved[r.date] = r.label; localStorage.setItem(KEY, JSON.stringify(saved)); renderTabs(); render(); });
+      fix.appendChild(ok);
+    }
     for (const [k, v] of Object.entries(OPTS)) {
       const b = document.createElement("button"); b.textContent = v;
       if ((saved[r.date] || r.label) === k) b.className = "on";
       b.addEventListener("click", () => {
-        if (k === r.label) delete saved[r.date]; else saved[r.date] = k;
+        saved[r.date] = k;
         localStorage.setItem(KEY, JSON.stringify(saved)); renderTabs(); render();
       });
       fix.appendChild(b);
@@ -81,7 +95,8 @@ $("export").addEventListener("click", () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   a.download = "manual_labels_uetliberg.csv"; a.click();
 });
-fetch("data/labels_uetliberg.csv").then(r => r.text()).then(txt => {
+fetch("data/peaks.json").then(r => r.json()).then(p => { REVIEWED_UNTIL = p.uetliberg.reviewed_until || REVIEWED_UNTIL; }).catch(() => {})
+.then(() => fetch("data/labels_uetliberg.csv")).then(r => r.text()).then(txt => {
   const [head, ...lines] = txt.trim().split(/\r?\n/); const cols = head.split(",");
   rows = lines.map(l => Object.fromEntries(l.split(",").map((v, k) => [cols[k], v])))
     .filter(r => r.date >= "2024-12-01" && [10, 11, 12, 1, 2, 3].includes(+r.date.slice(5, 7)) && r.webcam.startsWith("https://"))
