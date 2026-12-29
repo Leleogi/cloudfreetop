@@ -2,23 +2,26 @@
   "peak": "st-luc",
   "name": "St-Luc (Val d'Anniviers)",
   "summit_m": 1650,
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "sunrise_local": "08:02",
-  "issued_utc": "2026-12-29T01:57Z",
+  "issued_utc": "2026-12-29T18:39Z",
   "p_above_fog": null,
   "p_sun_top": null,
   "station_model": null,
-  "webcam": "https://www.bergfex.com/funiluc/webcams/c18920/",
-  "icon": {
-    "date": "2026-12-29",
-    "run_utc": "2026-12-28T21:00:00Z",
-    "valid_utc": "2026-12-29T07:00Z",
-    "members": "11",
-    "p_above_fog": 0.0,
-    "p_valley_fog": 0.0,
-    "p_summit_cloud": 0.0,
-    "fog_top_median_m": null,
-    "fog_top_min_m": null,
-    "fog_top_max_m": null
-  }
+  "nwp_p_valley_fog": 0.97,
+  "nwp_p_summit_clear": 1.0,
+  "nwp_p_above_fog": 0.97,
+  "fog_top_m": null,
+  "nwp_features": {
+    "summit_temperature_2m": 0.8,
+    "summit_relative_humidity_2m": 51.0,
+    "summit_cloud_cover_low": 0.0,
+    "summit_cloud_cover": 70.3,
+    "valley_temperature_2m": -0.9,
+    "valley_relative_humidity_2m": 100.0,
+    "valley_cloud_cover_low": 88.3,
+    "valley_cloud_cover": 94.7,
+    "inversion_k": 8.9
+  },
+  "webcam": "https://www.bergfex.com/funiluc/webcams/c18920/"
 }
