@@ -4,11 +4,11 @@
   "summit_m": 870,
   "date": "2026-12-30",
   "sunrise_local": "08:05",
-  "issued_utc": "2026-12-29T22:00Z",
+  "issued_utc": "2026-12-29T22:08Z",
   "p_above_fog": 0.02,
   "p_sun_top": 0.16,
   "station_model": {
-    "trained": "2026-12-27",
+    "trained": "2026-12-29",
     "n": 357,
     "cv": {
       "above_fog": {
@@ -35,6 +35,21 @@
       "city_inv_k": null,
       "heub_rh": null
     }
+  },
+  "nwp_p_valley_fog": 0.0,
+  "nwp_p_summit_clear": 0.99,
+  "nwp_p_above_fog": 0.0,
+  "fog_top_m": 363,
+  "nwp_features": {
+    "summit_temperature_2m": 0.9,
+    "summit_relative_humidity_2m": 83.7,
+    "summit_cloud_cover_low": 0.0,
+    "summit_cloud_cover": 93.3,
+    "valley_temperature_2m": 3.5,
+    "valley_relative_humidity_2m": 88.3,
+    "valley_cloud_cover_low": 0.0,
+    "valley_cloud_cover": 91.0,
+    "inversion_k": 0.5
   },
   "webcam": "https://uetliberg.roundshot.com/"
 }
