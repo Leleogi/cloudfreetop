@@ -6183,7 +6183,7 @@ date,summit_sun,lowland_sun,label,manual_label,webcam_label,webcam_conf,webcam_p
 2026-12-04,1.0,1.0,clear_everywhere,clear_everywhere,,,,
 2026-12-05,1.0,1.0,clear_everywhere,clear_everywhere,,,,
 2026-12-06,1.0,0.99,clear_everywhere,clear_everywhere,,,,
-2026-12-07,1.0,0.0,above_fog,clear_everywhere,,,,
+2026-12-07,1.0,0.0,above_fog,above_fog,,,,
 2026-12-08,1.0,0.52,clear_everywhere,overcast_high,,,,
 2026-12-09,0.0,0.0,in_cloud,overcast_high,,,,
 2026-12-10,0.08,0.0,in_cloud,overcast_high,,,,
