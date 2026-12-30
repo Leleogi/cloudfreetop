@@ -4,7 +4,7 @@
   "summit_m": 870,
   "date": "2026-12-31",
   "sunrise_local": "08:05",
-  "issued_utc": "2026-12-30T23:14Z",
+  "issued_utc": "2026-12-30T23:40Z",
   "p_above_fog": 0.09,
   "p_sun_top": 0.2,
   "station_model": {
@@ -51,5 +51,17 @@
     "valley_cloud_cover": 100.0,
     "inversion_k": -0.8
   },
-  "webcam": "https://uetliberg.roundshot.com/"
+  "webcam": "https://uetliberg.roundshot.com/",
+  "icon": {
+    "date": "2026-12-31",
+    "run_utc": "2026-12-30T21:00:00Z",
+    "valid_utc": "2026-12-31T07:00Z",
+    "members": "11",
+    "p_above_fog": 0.0,
+    "p_valley_fog": 0.0,
+    "p_summit_cloud": 0.09,
+    "fog_top_median_m": null,
+    "fog_top_min_m": null,
+    "fog_top_max_m": null
+  }
 }
