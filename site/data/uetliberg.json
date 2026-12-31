@@ -2,11 +2,11 @@
   "peak": "uetliberg",
   "name": "Uetliberg (Uto Kulm)",
   "summit_m": 870,
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "sunrise_local": "08:05",
-  "issued_utc": "2026-12-30T23:40Z",
-  "p_above_fog": 0.09,
-  "p_sun_top": 0.2,
+  "issued_utc": "2026-12-31T18:33Z",
+  "p_above_fog": 0.03,
+  "p_sun_top": 0.14,
   "station_model": {
     "trained": "2026-12-29",
     "n": 357,
@@ -25,43 +25,31 @@
       }
     },
     "features": {
-      "high_rh": 75.8,
-      "low_rh": 76.5,
-      "inversion_k": -1.6,
-      "low_qff": 1011.3,
-      "low_wind": 1.5,
-      "high_wind": 8.2,
-      "low_sun_min": 109.0,
+      "high_rh": 81.5,
+      "low_rh": 70.6,
+      "inversion_k": -2.8,
+      "low_qff": 1008.1,
+      "low_wind": 3.1,
+      "high_wind": 6.0,
+      "low_sun_min": 89.0,
       "city_inv_k": null,
       "heub_rh": null
     }
   },
-  "nwp_p_valley_fog": 0.07,
-  "nwp_p_summit_clear": 0.02,
+  "nwp_p_valley_fog": 0.0,
+  "nwp_p_summit_clear": 0.76,
   "nwp_p_above_fog": 0.0,
   "fog_top_m": null,
   "nwp_features": {
-    "summit_temperature_2m": 3.0,
-    "summit_relative_humidity_2m": 89.7,
-    "summit_cloud_cover_low": 96.7,
-    "summit_cloud_cover": 100.0,
-    "valley_temperature_2m": 6.9,
-    "valley_relative_humidity_2m": 80.7,
-    "valley_cloud_cover_low": 72.3,
-    "valley_cloud_cover": 100.0,
-    "inversion_k": -0.8
+    "summit_temperature_2m": -0.4,
+    "summit_relative_humidity_2m": 79.3,
+    "summit_cloud_cover_low": 54.3,
+    "summit_cloud_cover": 91.0,
+    "valley_temperature_2m": 3.8,
+    "valley_relative_humidity_2m": 67.3,
+    "valley_cloud_cover_low": 15.0,
+    "valley_cloud_cover": 53.3,
+    "inversion_k": -1.2
   },
-  "webcam": "https://uetliberg.roundshot.com/",
-  "icon": {
-    "date": "2026-12-31",
-    "run_utc": "2026-12-30T21:00:00Z",
-    "valid_utc": "2026-12-31T07:00Z",
-    "members": "11",
-    "p_above_fog": 0.0,
-    "p_valley_fog": 0.0,
-    "p_summit_cloud": 0.09,
-    "fog_top_median_m": null,
-    "fog_top_min_m": null,
-    "fog_top_max_m": null
-  }
+  "webcam": "https://uetliberg.roundshot.com/"
 }

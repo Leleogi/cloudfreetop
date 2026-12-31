@@ -2,11 +2,11 @@
   "peak": "st-luc",
   "name": "St-Luc (Val d'Anniviers)",
   "summit_m": 1650,
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "sunrise_local": "08:02",
-  "issued_utc": "2026-12-30T23:40Z",
+  "issued_utc": "2026-12-31T18:33Z",
   "p_above_fog": 0.01,
-  "p_sun_top": 0.37,
+  "p_sun_top": 0.31,
   "station_model": {
     "trained": "2026-12-29",
     "n": 2627,
@@ -25,43 +25,31 @@
       }
     },
     "features": {
-      "high_rh": 44.2,
-      "low_rh": 71.3,
-      "inversion_k": 1.0,
-      "low_qff": 1013.6,
-      "low_wind": 1.0,
-      "high_wind": 5.7,
-      "low_sun_min": 35.0,
+      "high_rh": 71.8,
+      "low_rh": 65.7,
+      "inversion_k": -6.3,
+      "low_qff": 1009.4,
+      "low_wind": 1.1,
+      "high_wind": 1.9,
+      "low_sun_min": 3.0,
       "city_inv_k": null,
       "heub_rh": null
     }
   },
-  "nwp_p_valley_fog": 0.42,
-  "nwp_p_summit_clear": 0.27,
-  "nwp_p_above_fog": 0.11,
+  "nwp_p_valley_fog": 0.0,
+  "nwp_p_summit_clear": 1.0,
+  "nwp_p_above_fog": 0.0,
   "fog_top_m": null,
   "nwp_features": {
-    "summit_temperature_2m": -0.8,
-    "summit_relative_humidity_2m": 88.0,
-    "summit_cloud_cover_low": 76.0,
-    "summit_cloud_cover": 76.0,
-    "valley_temperature_2m": 4.1,
-    "valley_relative_humidity_2m": 87.7,
-    "valley_cloud_cover_low": 78.7,
-    "valley_cloud_cover": 98.7,
-    "inversion_k": 2.3
+    "summit_temperature_2m": -5.0,
+    "summit_relative_humidity_2m": 62.7,
+    "summit_cloud_cover_low": 47.7,
+    "summit_cloud_cover": 59.7,
+    "valley_temperature_2m": 1.2,
+    "valley_relative_humidity_2m": 74.7,
+    "valley_cloud_cover_low": 30.7,
+    "valley_cloud_cover": 93.0,
+    "inversion_k": 1.1
   },
-  "webcam": "https://www.bergfex.com/funiluc/webcams/c18920/",
-  "icon": {
-    "date": "2026-12-31",
-    "run_utc": "2026-12-30T21:00:00Z",
-    "valid_utc": "2026-12-31T07:00Z",
-    "members": "11",
-    "p_above_fog": 0.0,
-    "p_valley_fog": 0.0,
-    "p_summit_cloud": 0.0,
-    "fog_top_median_m": null,
-    "fog_top_min_m": null,
-    "fog_top_max_m": null
-  }
+  "webcam": "https://www.bergfex.com/funiluc/webcams/c18920/"
 }
